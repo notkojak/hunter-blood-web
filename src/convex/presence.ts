@@ -1,6 +1,6 @@
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { getCurrentUser } from './permissions';
+import { getCurrentUser, normalizeRole } from './permissions';
 
 /** Durée de validité d'un heartbeat : au-delà, l'utilisateur est considéré absent. */
 export const PRESENCE_TTL_MS = 30_000;
@@ -77,7 +77,7 @@ export const equipe = query({
 			if (maintenant - Number(ligne.updatedAt ?? 0) > PRESENCE_TTL_MS) continue;
 			const u: any = await ctx.db.get(ligne.userId);
 			if (!u) continue;
-			const role = String(u.role ?? '').toLowerCase();
+			const role = normalizeRole(u.role);
 			if (role === 'administrateur' && u.isAdmin === false) continue;
 			const name =
 				[u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.email || 'Collègue';

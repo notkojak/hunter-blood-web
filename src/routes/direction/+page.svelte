@@ -25,7 +25,7 @@
 
 	const profile = useQuery(api.users.getProfile, () => (authState.isAuthenticated ? {} : 'skip'));
 	const autorise = $derived(
-		['administrateur', 'directeur de zone', 'animateur de zone', "directeur d'agence"].includes(
+		['administrateur', 'directeur de zone', "directeur d'agence"].includes(
 			profile.data?.role ?? ''
 		)
 	);
@@ -119,8 +119,8 @@
 	{#if !autorise}
 		<Card class="rounded-[22px] border border-line/80 bg-card py-8 shadow-sm shadow-black/[0.025]">
 			<CardContent class="text-center text-[13px] text-muted-foreground">
-				La vue Direction est réservée aux managers (directeur d'agence, directeur de zone, animateur
-				de zone, administrateur).
+				La vue Direction est réservée aux managers (directeur d'agence, directeur de zone,
+				administrateur).
 			</CardContent>
 		</Card>
 	{:else}

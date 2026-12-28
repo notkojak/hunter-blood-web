@@ -7,7 +7,7 @@ import {
 } from './_generated/server';
 import { v } from 'convex/values';
 import { paginationOptsValidator } from 'convex/server';
-import { canManageEmployes, canWriteCrm, getCurrentUser } from './permissions';
+import { canManageEmployes, canWriteCrm, getCurrentUser, normalizeRole } from './permissions';
 import { canViewAllCrm, isUserInScope, visibleAgencyIds } from './access';
 import type { Doc, Id } from './_generated/dataModel';
 import { attribuerQgVenteBinome } from './qg';
@@ -1044,7 +1044,7 @@ export const listVentesEnErreur = query({
 		const contactMap = new Map(allContacts.map((c) => [c._id, c]));
 		const myName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
 		const isManager = canManageEmployes(user);
-		const scopeAll = user.role === 'administrateur' || user.role === 'directeur de zone';
+		const scopeAll = ['administrateur', 'directeur de zone'].includes(normalizeRole(user.role));
 
 		const visible = ventesErreur.filter((v) => {
 			const contact = contactMap.get(v.contactId);

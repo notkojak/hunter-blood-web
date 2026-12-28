@@ -1,6 +1,6 @@
 import { action, internalMutation, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { getCurrentUser } from './permissions';
+import { getCurrentUser, normalizeRole } from './permissions';
 import { revoquerQgPourPorte } from './qg';
 
 // ---------------------------------------------------------------------------
@@ -184,9 +184,7 @@ export const inventaire = action({
 const ROLES_GESTION = new Set([
 	'administrateur',
 	'directeur de zone',
-	"directeur d'agence",
-	'animateur de zone',
-	'manager'
+	"directeur d'agence"
 ]);
 
 /** Enregistre une campagne avec l'inventaire calculé automatiquement. */
@@ -209,7 +207,7 @@ export const enregistrer = mutation({
 	},
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		if (!ROLES_GESTION.has(role) && !(user as any).isAdmin) {
 			throw new Error('Seuls les responsables peuvent créer une campagne.');
 		}
@@ -282,7 +280,7 @@ export const modifier = mutation({
 	},
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		if (!ROLES_GESTION.has(role) && !(user as any).isAdmin) {
 			throw new Error('Seuls les responsables peuvent modifier une campagne.');
 		}
@@ -318,7 +316,7 @@ export const supprimer = mutation({
 	args: { campaignId: v.string() },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		if (!ROLES_GESTION.has(role) && !(user as any).isAdmin) {
 			throw new Error('Seuls les responsables peuvent supprimer une campagne.');
 		}
@@ -583,7 +581,7 @@ export const list = query({
 	args: {},
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		const manager = ROLES_GESTION.has(role) || (user as any).isAdmin;
 		const all = (await ctx.db.query('campagnes').collect()) as any[];
 		const zones = (await ctx.db.query('zones').collect()) as any[];
@@ -652,7 +650,7 @@ export const maisons = query({
 			.withIndex('by_doc_id', (q) => q.eq('id', args.campaignId))
 			.first()) as any;
 		if (!campaign) return [];
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		const manager = ROLES_GESTION.has(role) || (user as any).isAdmin;
 		const agenceUtilisateur = (user as any).agencyId;
 		if (
@@ -701,7 +699,7 @@ export const pointsCarte = query({
 	args: {},
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		const manager = ROLES_GESTION.has(role) || (user as any).isAdmin;
 		const agenceUtilisateur = (user as any).agencyId;
 		const toutes = (await ctx.db.query('campagnes').collect()) as any[];
@@ -825,7 +823,7 @@ export const reactiver = mutation({
 	args: { campaignId: v.string() },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		if (!ROLES_GESTION.has(role) && !(user as any).isAdmin) {
 			throw new Error('Seuls les responsables peuvent relancer une campagne.');
 		}

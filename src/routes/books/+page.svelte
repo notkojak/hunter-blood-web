@@ -1,6 +1,17 @@
 <script lang="ts">
-	import PageGlyph from '$lib/components/brand/PageGlyph.svelte';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card/index.js';
+	import type { Component } from 'svelte';
+	import {
+		Check,
+		Compass,
+		DoorOpen,
+		ListChecks,
+		MessageSquare,
+		Route,
+		Search,
+		Sparkles,
+		Store
+	} from '@lucide/svelte';
+	import TrameBadge from '$lib/components/TrameBadge.svelte';
 
 	// Page /books : la trame de prospection terrain Bravaux, avec les points de
 	// qualification et les points de découverte en onglets séparés.
@@ -371,6 +382,11 @@
 						'A. « Quoi de prévu cet après-midi ? »',
 						'B. « N’hésitez pas si vous connaissez du monde qui voudrait réaliser aussi une étude personnalisée. »'
 					]
+				},
+				{
+					kind: 'note',
+					tag: 'GMS',
+					text: 'Étape commune aux deux canaux.'
 				}
 			]
 		}
@@ -482,6 +498,7 @@
 	type ModeTrame = 'GMS' | 'Porte-à-porte';
 	let tab = $state<Tab>('trame');
 	let modeTrame = $state<ModeTrame>('GMS');
+
 	const etapesDuMode = $derived.by(() =>
 		steps
 			.map((step) => ({
@@ -493,330 +510,555 @@
 			.filter((step) => step.blocks.length > 0)
 	);
 
-	const tabs: { key: Tab; label: string; count: string }[] = [
-		{ key: 'trame', label: 'Trame', count: '9 étapes' },
-		{ key: 'qualification', label: 'Points de qualification', count: '6 critères' },
-		{ key: 'decouverte', label: 'Points de découverte', count: '11 points' }
+	const tabs: { key: Tab; label: string }[] = [
+		{ key: 'trame', label: 'Trame' },
+		{ key: 'qualification', label: 'Qualification' },
+		{ key: 'decouverte', label: 'Découverte' }
 	];
 
-	// Une couleur par canal, bien tranchée : GMS en violet, porte-à-porte en ambre.
-	const canal = {
-		GMS: {
-			carte: 'border border-violet-500/20 bg-violet-500/[0.04]',
-			chip: 'bg-violet-600 text-white'
-		},
-		'Porte-à-porte': {
-			carte: 'border border-amber-500/20 bg-amber-500/[0.04]',
-			chip: 'bg-amber-600 text-white'
+	const hero = $derived.by(() => {
+		const gms = modeTrame === 'GMS';
+		const accent = gms ? '#2563EB' : '#C2410C';
+		if (tab === 'qualification') {
+			return {
+				title: 'Qualification du RDV',
+				sub: '6 critères obligatoires avant de se déplacer.',
+				icon: ListChecks as Component,
+				accent
+			};
 		}
-	};
-	let etapeVue = $state('A');
-	function allerEtape(code: string) {
-		etapeVue = code;
-		document
-			.getElementById(`etape-${code}`)
-			?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-	}
+		if (tab === 'decouverte') {
+			return {
+				title: 'Découverte du client',
+				sub: '11 questions pour qualifier le projet.',
+				icon: Search as Component,
+				accent
+			};
+		}
+		return gms
+			? {
+					title: 'Prospection GMS',
+					sub: '9 étapes pour mener l’échange en galerie.',
+					icon: Route as Component,
+					accent
+				}
+			: {
+					title: 'Porte-à-porte',
+					sub: '9 étapes pour mener l’échange à domicile.',
+					icon: Route as Component,
+					accent
+				};
+	});
 </script>
 
-<div class="mx-auto max-w-6xl">
-	<Card class="gap-0 rounded-[22px] border border-line/70 bg-card py-0 shadow-none">
-		<CardHeader class="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-0">
-			<div class="min-w-0">
-				<CardTitle class="flex items-center gap-2.5 text-[15px] font-semibold">
-					<PageGlyph href="/books" />
-					Trame de prospection
-				</CardTitle>
-				<p class="mt-1 pl-6 text-[12px] font-medium text-muted-foreground">
-					Guide terrain Bravaux · porte-à-porte et galerie marchande
-				</p>
-			</div>
-		</CardHeader>
+{#snippet introCard(text: string)}
+	<div class="trame-intro flex items-start gap-2.5 rounded-[16px] border px-3 py-[11px]">
+		<span
+			class="grid size-7 shrink-0 place-items-center rounded-[10px]"
+			style="background: color-mix(in srgb, var(--tr-brand) 12%, transparent); color: var(--tr-brand);"
+		>
+			<Sparkles size={15} strokeWidth={1.9} />
+		</span>
+		<p class="flex-1 text-[12.5px] leading-[18.1px] font-medium text-[var(--tr-muted)]">{text}</p>
+	</div>
+{/snippet}
 
-		<CardContent class="px-5 pt-4 pb-5">
-			<!-- Les références de qualification et la trame terrain. -->
-			<div
-				class="flex max-w-full flex-wrap items-center gap-1 rounded-[12px] border border-line/70 bg-card2 p-1"
-			>
-				{#each tabs as t (t.key)}
+{#snippet lineRow(who: 'vendeur' | 'client' | 'note', text: string)}
+	<div class="flex items-start gap-[9px]">
+		<span
+			class={[
+				'mt-px w-[62px] shrink-0 rounded-full border px-0 py-[3px] text-center text-[9px] leading-[11px] font-black tracking-[0.5px] uppercase',
+				who === 'vendeur'
+					? 'border-transparent bg-[var(--tr-ink)] text-[var(--tr-on-ink)]'
+					: who === 'client'
+						? 'border-[var(--tr-border)] bg-[var(--tr-panel)] text-[var(--tr-muted)]'
+						: 'border-transparent bg-[var(--tr-brand-soft)] text-[var(--tr-brand)]'
+			].join(' ')}
+		>
+			{who === 'vendeur' ? 'VOUS' : who === 'client' ? 'CLIENT' : 'NOTE'}
+		</span>
+		<p
+			class={[
+				'flex-1 text-[13px] leading-[18.8px]',
+				who === 'note' ? 'text-[var(--tr-muted)]' : 'text-[var(--tr-text)]'
+			].join(' ')}
+		>
+			{who === 'note' ? text : `« ${text} »`}
+		</p>
+	</div>
+{/snippet}
+
+<div
+	class={[
+		'trame-page w-full rounded-[22px] p-3 sm:p-4',
+		modeTrame === 'GMS' ? 'mode-gms' : 'mode-pap'
+	].join(' ')}
+>
+	<header class="flex items-center gap-2.5 px-0.5 pt-1 pb-2.5">
+		<div
+			class="grid size-9 shrink-0 place-items-center rounded-[11px] border border-[var(--tr-border)] bg-[var(--tr-soft)] text-[var(--tr-text)]"
+		>
+			<Route size={20} strokeWidth={1.9} />
+		</div>
+		<div class="min-w-0 flex-1">
+			<h1 class="text-[19px] leading-tight font-extrabold tracking-[-0.3px] text-[var(--tr-text)]">
+				Trame de prospection
+			</h1>
+			<p class="text-[11.5px] leading-[15px] text-[var(--tr-muted)]">
+				Guide terrain Bravaux · porte-à-porte et galerie
+			</p>
+		</div>
+		<div
+			class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--tr-border)] bg-[var(--tr-soft)] px-[9px] py-[5px]"
+		>
+			<Sparkles size={12} strokeWidth={1.9} class="text-[var(--tr-brand)]" />
+			<span class="text-[10px] leading-[12px] font-extrabold text-[var(--tr-muted)]">9 étapes</span>
+		</div>
+	</header>
+
+	<section class="trame-hero relative overflow-hidden rounded-[22px] p-3.5">
+		<div
+			class="pointer-events-none absolute top-1 right-2 opacity-15"
+			style="color: var(--tr-accent);"
+		>
+			<Sparkles size={36} strokeWidth={1.8} />
+		</div>
+		<div class="relative flex items-center gap-2.5">
+			<TrameBadge size={64} color={hero.accent} icon={hero.icon} />
+			<div class="min-w-0 flex-1">
+				<div class="flex justify-start">
+					<span
+						class="inline-flex rounded-full border px-2 py-[3px] text-[9px] leading-[11px] font-black tracking-[0.9px] uppercase"
+						style="background: color-mix(in srgb, var(--tr-accent) 13%, transparent); border-color: color-mix(in srgb, var(--tr-accent) 35%, transparent); color: var(--tr-accent-ink);"
+					>
+						GUIDE TERRAIN · BRAVAUX
+					</span>
+				</div>
+				<h2
+					class="mt-[5px] text-[18px] leading-tight font-black tracking-[-0.25px] text-[var(--tr-text)]"
+				>
+					{hero.title}
+				</h2>
+				<p class="mt-[3px] text-[11.5px] leading-[14.5px] font-medium text-[var(--tr-muted)]">
+					{hero.sub}
+				</p>
+				<div class="mt-[7px] flex flex-wrap gap-1.5">
 					<button
 						type="button"
-						onclick={() => (tab = t.key)}
+						onclick={() => (tab = 'trame')}
 						class={[
-							'qg-tab-btn flex items-center gap-2 px-3.5 py-2 text-[12px] transition-colors',
-							tab === t.key
-								? 'qg-tab-active'
-								: 'text-muted-foreground hover:bg-card hover:text-foreground'
+							'trame-stat inline-flex items-center gap-1 rounded-[10px] border px-[7px] py-1 text-[10px] leading-[12px] font-extrabold transition-colors',
+							tab === 'trame' ? 'trame-stat-active' : ''
 						].join(' ')}
 					>
-						{t.label}
-						<span
-							class={[
-								'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
-								tab === t.key ? 'bg-white/20 text-white' : 'bg-card text-muted-foreground'
-							].join(' ')}
-						>
-							{t.count}
-						</span>
+						<Route size={12} strokeWidth={1.9} /> 9 étapes
 					</button>
-				{/each}
+					<button
+						type="button"
+						onclick={() => (tab = 'qualification')}
+						class={[
+							'trame-stat inline-flex items-center gap-1 rounded-[10px] border px-[7px] py-1 text-[10px] leading-[12px] font-extrabold transition-colors',
+							tab === 'qualification' ? 'trame-stat-active' : ''
+						].join(' ')}
+					>
+						<ListChecks size={12} strokeWidth={1.9} /> 6 critères
+					</button>
+					<button
+						type="button"
+						onclick={() => (tab = 'decouverte')}
+						class={[
+							'trame-stat inline-flex items-center gap-1 rounded-[10px] border px-[7px] py-1 text-[10px] leading-[12px] font-extrabold transition-colors',
+							tab === 'decouverte' ? 'trame-stat-active' : ''
+						].join(' ')}
+					>
+						<Search size={12} strokeWidth={1.9} /> 11 points
+					</button>
+				</div>
 			</div>
+		</div>
+	</section>
 
-			{#if tab === 'trame'}
-				<div
-					class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line/70 bg-card2/60 p-3.5"
-				>
-					<div>
-						<p class="text-[12px] font-semibold text-foreground">Mode de prospection</p>
-						<p class="mt-0.5 text-[11px] text-muted-foreground">
+	<div class="mt-2.5 flex rounded-[14px] border border-[var(--tr-border)] bg-[var(--tr-soft)] p-1">
+		{#each tabs as t (t.key)}
+			<button
+				type="button"
+				onclick={() => (tab = t.key)}
+				class={[
+					'flex-1 rounded-[10px] border px-0.5 py-[9px] text-center text-[11px] leading-[14px] font-extrabold transition-colors',
+					tab === t.key
+						? 'trame-seg-active'
+						: 'border-transparent text-[var(--tr-muted)] hover:text-[var(--tr-text)]'
+				].join(' ')}
+			>
+				{t.label}
+			</button>
+		{/each}
+	</div>
+
+	{#if tab === 'trame'}
+		<div class="mt-2.5 flex flex-col gap-3">
+			<section class="trame-card flex flex-col rounded-[18px] border p-3">
+				<div class="flex items-center gap-[9px]">
+					<span
+						class="grid size-[30px] shrink-0 place-items-center rounded-[10px]"
+						style="background: color-mix(in srgb, var(--tr-brand) 12%, transparent); color: var(--tr-brand);"
+					>
+						<Compass size={16} strokeWidth={1.9} />
+					</span>
+					<div class="min-w-0 flex-1">
+						<p class="text-[12.5px] leading-[15px] font-extrabold text-[var(--tr-text)]">
+							Mode de prospection
+						</p>
+						<p class="mt-px text-[11px] leading-[13px] font-medium text-[var(--tr-muted)]">
 							Affiche les étapes du canal et les éléments communs.
 						</p>
 					</div>
-					<div
-						class="inline-flex items-center gap-1 rounded-[10px] border border-line/70 bg-card p-1"
-						role="group"
-						aria-label="Mode de prospection"
-					>
-						{#each ['GMS', 'Porte-à-porte'] as mode (mode)}
-							<button
-								type="button"
-								aria-pressed={modeTrame === mode}
-								onclick={() => (modeTrame = mode as ModeTrame)}
-								class={[
-									'qg-tab-btn px-3 py-1.5 text-[11.5px] font-bold transition-colors',
-									modeTrame === mode
-										? mode === 'GMS'
-											? 'books-mode-gms'
-											: 'books-mode-pap'
-										: 'text-muted-foreground hover:bg-card2 hover:text-foreground'
-								].join(' ')}
-							>
-								{mode}
-							</button>
-						{/each}
-					</div>
 				</div>
-				<p
-					class="mt-3 rounded-[12px] border border-line/70 bg-card2/60 px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground"
+				<div
+					class="mt-2.5 flex rounded-[14px] border border-[var(--tr-border)] bg-[var(--tr-soft)] p-1"
+					role="group"
+					aria-label="Mode de prospection"
 				>
-					A / B / C = formulations au choix. {modeTrame === 'GMS'
-						? 'GMS = galerie marchande.'
-						: 'Porte-à-porte = au domicile.'} Les blancs marquent une pause.
-				</p>
-
-				<div class="mt-4 overflow-x-auto pb-1">
-					<ol class="flex min-w-max items-center gap-1.5" aria-label="Étapes de la trame">
-						{#each etapesDuMode as step, index (step.code)}
-							<li class="flex items-center gap-1.5">
-								<button
-									type="button"
-									onclick={() => allerEtape(step.code)}
-									class={[
-										'flex items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[11px] font-bold transition-colors',
-										etapeVue === step.code
-											? 'books-step-active'
-											: 'border-line/70 bg-card2/60 text-muted-foreground hover:bg-card hover:text-foreground'
-									].join(' ')}
-									title={step.name}
-								>
-									<span
-										class={[
-											'grid size-5 place-items-center rounded-[7px] text-[9.5px] font-extrabold',
-											etapeVue === step.code ? 'bg-[#2563eb] text-white' : 'bg-card text-foreground'
-										].join(' ')}>{step.code}</span
-									>
-									<span class="max-w-[9rem] truncate">{step.name}</span>
-								</button>
-								{#if index < etapesDuMode.length - 1}
-									<span class="h-px w-4 bg-line-strong/70" aria-hidden="true"></span>
-								{/if}
-							</li>
-						{/each}
-					</ol>
-				</div>
-
-				<div class="mt-4 space-y-3.5">
-					{#each etapesDuMode as step (step.code)}
-						<section
-							id={`etape-${step.code}`}
+					{#each ['GMS', 'Porte-à-porte'] as mode (mode)}
+						<button
+							type="button"
+							aria-pressed={modeTrame === mode}
+							onclick={() => (modeTrame = mode as ModeTrame)}
 							class={[
-								'scroll-mt-24 rounded-[18px] border bg-card p-4 transition-colors sm:p-5',
-								etapeVue === step.code ? 'border-foreground/25' : 'border-line/70'
+								'flex-1 rounded-[10px] border px-2 py-[9px] text-center text-[11.5px] leading-[14px] font-extrabold transition-colors',
+								modeTrame === mode
+									? 'trame-seg-active'
+									: 'border-transparent text-[var(--tr-muted)] hover:text-[var(--tr-text)]'
 							].join(' ')}
 						>
-							<header class="flex items-start gap-3">
-								<span
-									class="grid size-10 shrink-0 place-items-center rounded-[12px] border border-line/70 bg-card2 text-[13px] font-extrabold text-foreground tabular-nums"
-								>
-									{step.code}
-								</span>
-								<div class="min-w-0">
-									<h2
-										class="text-[15.5px] leading-tight font-bold tracking-[-0.01em] text-foreground"
-									>
-										{step.name}
-									</h2>
-									<p class="mt-0.5 text-[12px] leading-snug text-muted-foreground italic">
-										{step.goal}
-									</p>
-								</div>
-							</header>
+							{mode}
+						</button>
+					{/each}
+				</div>
+			</section>
 
-							<div class="mt-3.5 space-y-3">
-								{#each step.blocks as block}
-									{#if block.kind === 'variants'}
-										<div
-											class={['rounded-xl bg-card p-3.5 dark:bg-card', canal[block.tag].carte].join(
-												' '
-											)}
-										>
+			{@render introCard(
+				`A / B / C = formulations au choix. ${
+					modeTrame === 'GMS' ? 'GMS = galerie marchande.' : 'Porte-à-porte = au domicile.'
+				} Les blancs marquent une pause.`
+			)}
+
+			<div class="flex flex-col gap-3.5">
+				{#each etapesDuMode as step (step.code)}
+					<section class="trame-card flex flex-col gap-3 rounded-[22px] border p-3.5">
+						<header class="flex items-start gap-3">
+							<TrameBadge size={46} color="#2563EB" label={step.code} />
+							<div class="min-w-0 flex-1">
+								<h2
+									class="text-[15px] leading-[18px] font-extrabold tracking-[-0.1px] text-[var(--tr-text)]"
+								>
+									{step.name}
+								</h2>
+								<p
+									class="mt-0.5 text-[12px] leading-[16.2px] font-medium text-[var(--tr-muted)] italic"
+								>
+									{step.goal}
+								</p>
+							</div>
+						</header>
+
+						<div class="flex flex-col gap-2.5">
+							{#each step.blocks as block}
+								{#if block.kind === 'variants'}
+									<div
+										class="trame-variants flex flex-col gap-2 rounded-[16px] border p-3"
+										style={`--tag-color:${
+											block.tag === 'GMS' ? 'var(--tr-tag-gms)' : 'var(--tr-tag-pap)'
+										};`}
+									>
+										<div class="flex justify-start">
 											<span
-												class={[
-													'inline-flex rounded-full px-2 py-0.5 text-[9.5px] font-bold tracking-[0.08em] uppercase',
-													canal[block.tag].chip
-												].join(' ')}
+												class="inline-flex items-center gap-1 rounded-full px-[9px] py-[3px] text-[9px] leading-[11px] font-black tracking-[0.5px] text-white uppercase"
+												style="background: var(--tag-color);"
 											>
+												{#if block.tag === 'GMS'}
+													<Store size={11} strokeWidth={2.1} />
+												{:else}
+													<DoorOpen size={11} strokeWidth={2.1} />
+												{/if}
 												{block.tag}
 											</span>
-											<ul class="mt-2.5 space-y-2">
-												{#each block.items as item}
-													<li class="flex items-start gap-2.5">
-														<span class="mt-[7px] size-1.5 shrink-0 rounded-full bg-line-strong"
-														></span>
-														<p class="text-[13px] leading-relaxed text-foreground">{item}</p>
-													</li>
-												{/each}
-											</ul>
 										</div>
-									{:else if block.kind === 'lines'}
-										<div class="space-y-2 rounded-[13px] border border-line/60 bg-card2/50 p-3.5">
-											{#each block.lines as line}
-												<div class="flex items-start gap-2.5">
+										<ul class="flex flex-col gap-2">
+											{#each block.items as item}
+												<li class="flex items-start gap-[9px]">
 													<span
-														class={[
-															'mt-0.5 w-16 shrink-0 rounded-full px-1.5 py-0.5 text-center text-[9.5px] font-bold tracking-[0.06em] uppercase',
-															line.who === 'vendeur'
-																? 'bg-foreground text-background'
-																: line.who === 'client'
-																	? 'bg-card2 text-muted-foreground'
-																	: 'bg-brand/10 text-brand'
-														].join(' ')}
+														class="mt-px grid size-[18px] shrink-0 place-items-center rounded-full"
+														style="background: color-mix(in srgb, var(--tr-brand) 10%, transparent); color: var(--tr-brand);"
 													>
-														{line.who === 'vendeur'
-															? 'Vous'
-															: line.who === 'client'
-																? 'Client'
-																: 'Note'}
+														<Check size={11} strokeWidth={2.2} />
 													</span>
+													<p class="flex-1 text-[13px] leading-[18.8px] text-[var(--tr-text)]">
+														{item}
+													</p>
+												</li>
+											{/each}
+										</ul>
+									</div>
+								{:else if block.kind === 'lines'}
+									<div class="trame-soft-box flex flex-col gap-2 rounded-[16px] border p-3">
+										{#each block.lines as line}
+											{@render lineRow(line.who, line.text)}
+										{/each}
+									</div>
+								{:else if block.kind === 'pairs'}
+									<div class="trame-soft-box flex flex-col rounded-[16px] border p-3">
+										{#if block.title}
+											<p class="text-[12.5px] leading-[15px] font-semibold text-[var(--tr-text)]">
+												{block.title}
+											</p>
+										{/if}
+										<div class={['flex flex-col gap-2.5', block.title ? 'mt-2' : ''].join(' ')}>
+											{#each block.pairs.filter((pair) => !pair.tag || pair.tag === modeTrame) as pair}
+												<div
+													class="flex flex-col gap-1 rounded-[14px] border border-[var(--tr-border)] bg-[var(--tr-panel)] p-[11px]"
+												>
+													<div class="flex items-start gap-1.5">
+														<MessageSquare
+															size={13}
+															strokeWidth={1.9}
+															class="mt-[2px] shrink-0 text-[var(--tr-brand)]"
+														/>
+														<p
+															class="flex-1 text-[12.5px] leading-[16.9px] font-bold text-[var(--tr-text)]"
+														>
+															« {pair.react} »
+														</p>
+													</div>
 													<p
-														class={[
-															'text-[13px] leading-relaxed',
-															line.who === 'note' ? 'text-muted-foreground' : 'text-foreground'
-														].join(' ')}
+														class="text-[12.5px] leading-[18.1px] font-medium text-[var(--tr-muted)]"
 													>
-														{line.who === 'note' ? line.text : `« ${line.text} »`}
+														→ {pair.reply}
 													</p>
 												</div>
 											{/each}
 										</div>
-									{:else if block.kind === 'pairs'}
-										<div class="rounded-[13px] border border-line/60 bg-card2/50 p-3.5">
-											{#if block.title}
-												<p class="text-[12.5px] font-semibold text-foreground">{block.title}</p>
-											{/if}
-											<div class="mt-2 space-y-2.5">
-												{#each block.pairs.filter((pair) => !pair.tag || pair.tag === modeTrame) as pair}
-													<div class="rounded-[10px] border border-line/50 bg-card p-2.5">
-														<p class="text-[12.5px] font-semibold text-foreground">
-															« {pair.react} »
-														</p>
-														<p class="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-															→ {pair.reply}
-														</p>
-													</div>
-												{/each}
+									</div>
+								{:else if block.kind === 'args'}
+									<div class="trame-soft-box flex flex-col gap-3 rounded-[16px] border p-3">
+										{#each block.items as item}
+											<div
+												class="flex flex-col gap-0.5 border-l-[3px] pl-[11px]"
+												style="border-color: color-mix(in srgb, var(--tr-brand) 55%, transparent);"
+											>
+												<p class="text-[12.5px] leading-[15px] font-bold text-[var(--tr-brand)]">
+													{item.label}
+												</p>
+												<p class="text-[13px] leading-[18.8px] font-medium text-[var(--tr-muted)]">
+													{item.text}
+												</p>
 											</div>
-										</div>
-									{:else if block.kind === 'args'}
-										<div class="rounded-[13px] border border-line/60 bg-card2/50 p-3.5">
-											<div class="space-y-3">
-												{#each block.items as item}
-													<div>
-														<p class="text-[12.5px] font-bold text-foreground">{item.label}</p>
-														<p class="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-															{item.text}
-														</p>
-													</div>
-												{/each}
-											</div>
-										</div>
-									{:else}
-										<p
-											class="rounded-[12px] border border-line/70 bg-card2/60 px-3.5 py-3 text-[12px] leading-relaxed font-medium text-muted-foreground"
-										>
-											{block.text}
-										</p>
-									{/if}
-								{/each}
-							</div>
-						</section>
-					{/each}
-				</div>
-			{:else if tab === 'qualification'}
-				<div class="mt-4 space-y-3">
-					<p
-						class="rounded-[13px] border border-line/70 bg-card2/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted-foreground"
-					>
-						Optimiser son temps est une des clés de la réussite. Mieux vaut qualifier un rendez-vous
-						que perdre une soirée. Les 6 critères sont obligatoires : s’il en manque un seul, il est
-						inutile de se déplacer.
-					</p>
-					{#each qualif as critere, i}
-						<div class="rounded-[16px] border border-line/70 bg-card2/50 p-4">
-							<div class="flex items-start gap-3">
-								<span
-									class="grid size-7 shrink-0 place-items-center rounded-[9px] border border-line/70 bg-card text-[11.5px] font-extrabold text-foreground"
-								>
-									{i + 1}
-								</span>
-								<div class="min-w-0">
-									<p class="text-[13.5px] font-semibold text-foreground">{critere.q}</p>
-									<p class="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-										{critere.detail}
-									</p>
-								</div>
-							</div>
+										{/each}
+									</div>
+								{:else}
+									<div class="trame-soft-box rounded-[16px] border p-3">
+										{@render lineRow('note', block.text)}
+									</div>
+								{/if}
+							{/each}
 						</div>
-					{/each}
+					</section>
+				{/each}
+			</div>
+		</div>
+	{:else if tab === 'qualification'}
+		<div class="mt-2.5 flex flex-col gap-3">
+			{@render introCard(
+				'Optimiser son temps est une des clés de la réussite. Mieux vaut qualifier un rendez-vous que perdre une soirée. Les 6 critères sont obligatoires : s’il en manque un seul, il est inutile de se déplacer.'
+			)}
+			{#each qualif as critere, i}
+				<div class="trame-card flex items-start gap-3 rounded-[20px] border p-3.5">
+					<TrameBadge size={42} color="#2563EB" label={String(i + 1)} />
+					<div class="flex min-w-0 flex-1 flex-col gap-1">
+						<p class="text-[13.5px] leading-[17.6px] font-bold text-[var(--tr-text)]">
+							{critere.q}
+						</p>
+						<p class="text-[12.5px] leading-[18.1px] font-medium text-[var(--tr-muted)]">
+							{critere.detail}
+						</p>
+					</div>
 				</div>
-			{:else}
-				<div class="mt-4 space-y-3">
-					<p
-						class="rounded-[13px] border border-line/70 bg-card2/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted-foreground"
-					>
-						Objectif : glisser ces questions au fil de l’échange, sans effet interrogatoire, pour
-						qualifier le projet et le foyer. À poser avant la prise d’adresse.
-					</p>
-					{#each decouverte as point, i}
-						<div class="rounded-[16px] border border-line/70 bg-card2/50 p-4">
-							<div class="flex items-start gap-3">
-								<span
-									class="grid size-7 shrink-0 place-items-center rounded-[9px] border border-line/70 bg-card text-[11.5px] font-extrabold text-foreground tabular-nums"
-								>
-									{i + 1}
-								</span>
-								<div class="min-w-0">
-									<p class="text-[13.5px] font-semibold text-foreground">{point.point}</p>
-									<p class="mt-0.5 text-[11.5px] font-bold text-foreground">{point.objectif}</p>
-									<p class="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">
-										{point.formule}
-									</p>
-								</div>
-							</div>
+			{/each}
+		</div>
+	{:else}
+		<div class="mt-2.5 flex flex-col gap-3">
+			{@render introCard(
+				'Objectif : glisser ces questions au fil de l’échange, sans effet interrogatoire, pour qualifier le projet et le foyer. À poser avant la prise d’adresse.'
+			)}
+			{#each decouverte as point, i}
+				<div class="trame-card flex flex-col gap-2.5 rounded-[20px] border p-3.5">
+					<div class="flex items-start gap-3">
+						<TrameBadge size={42} color="#2563EB" label={String(i + 1)} />
+						<div class="flex min-w-0 flex-1 flex-col gap-1">
+							<p class="text-[13.5px] leading-[17.6px] font-bold text-[var(--tr-text)]">
+								{point.point}
+							</p>
+							<p
+								class="self-stretch rounded-[12px] border px-[9px] py-1 text-[11px] leading-[14.5px] font-semibold text-[var(--tr-brand)]"
+								style="background: var(--tr-brand-soft); border-color: color-mix(in srgb, var(--tr-brand) 22%, transparent);"
+							>
+								{point.objectif}
+							</p>
 						</div>
-					{/each}
+					</div>
+					<div class="rounded-[14px] p-[11px]" style="background: var(--tr-soft);">
+						<p class="text-[12.5px] leading-[18.1px] font-medium text-[var(--tr-muted)]">
+							{point.formule}
+						</p>
+					</div>
 				</div>
-			{/if}
-		</CardContent>
-	</Card>
+			{/each}
+		</div>
+	{/if}
 </div>
+
+<style>
+	.trame-page {
+		--tr-page: #f6f6f7;
+		--tr-panel: #ffffff;
+		--tr-soft: #f4f4f5;
+		--tr-border: #eeeef1;
+		--tr-text: #0b0b0c;
+		--tr-muted: #5f5f66;
+		--tr-brand: #2563eb;
+		--tr-brand-soft: #eff6ff;
+		--tr-ink: #0b0b0c;
+		--tr-on-ink: #ffffff;
+		--tr-hero-base: #ffffff;
+		--tr-shadow: 0 3px 8px rgba(0, 0, 0, 0.045);
+		--tr-tag-gms: #2563eb;
+		--tr-tag-pap: #c2410c;
+		background: var(--tr-page);
+	}
+
+	:global(.dark) .trame-page {
+		--tr-page: transparent;
+		--tr-panel: #1b1b20;
+		--tr-soft: #25252c;
+		--tr-border: #2a2a33;
+		--tr-text: #f5f5f7;
+		--tr-muted: #a6a6b2;
+		--tr-brand: #8ab4f8;
+		--tr-brand-soft: color-mix(in srgb, #3b82f6 16%, #1b1b20);
+		--tr-ink: #f5f5f7;
+		--tr-on-ink: #101218;
+		--tr-hero-base: #1b1b20;
+		--tr-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+		--tr-tag-gms: #3b82f6;
+		--tr-tag-pap: #ea580c;
+	}
+
+	.trame-page.mode-gms {
+		--tr-accent: #2563eb;
+		--tr-accent-ink: #1b489f;
+		--tr-accent-text: #2563eb;
+	}
+
+	.trame-page.mode-pap {
+		--tr-accent: #c2410c;
+		--tr-accent-ink: #8c2f09;
+		--tr-accent-text: #c2410c;
+	}
+
+	:global(.dark) .trame-page.mode-gms {
+		--tr-accent: #3b82f6;
+		--tr-accent-ink: #bfdbfe;
+		--tr-accent-text: #93c5fd;
+	}
+
+	:global(.dark) .trame-page.mode-pap {
+		--tr-accent: #f97316;
+		--tr-accent-ink: #fed7aa;
+		--tr-accent-text: #fdba74;
+	}
+
+	.trame-card {
+		background: var(--tr-panel);
+		border-color: var(--tr-border);
+		box-shadow: var(--tr-shadow);
+	}
+
+	.trame-soft-box {
+		background: var(--tr-soft);
+		border-color: var(--tr-border);
+	}
+
+	.trame-hero {
+		background: linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--tr-accent) 14%, var(--tr-hero-base)),
+			var(--tr-hero-base)
+		);
+		border: 1.2px solid color-mix(in srgb, var(--tr-accent) 42%, transparent);
+		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.045);
+	}
+
+	:global(.dark) .trame-hero {
+		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+	}
+
+	.trame-intro {
+		background: color-mix(in srgb, var(--tr-brand) 8%, var(--tr-panel));
+		border-color: color-mix(in srgb, var(--tr-brand) 20%, transparent);
+	}
+
+	.trame-variants {
+		background: color-mix(in srgb, var(--tag-color) 6%, var(--tr-panel));
+		border-color: color-mix(in srgb, var(--tag-color) 25%, transparent);
+	}
+
+	:global(.dark) .trame-variants {
+		background: color-mix(in srgb, var(--tag-color) 11%, var(--tr-panel));
+		border-color: color-mix(in srgb, var(--tag-color) 30%, transparent);
+	}
+
+	.trame-seg-active {
+		border-color: #111216;
+		background: linear-gradient(180deg, #383941 0%, #17181c 100%);
+		color: #ffffff;
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.13),
+			0 1px 2px rgba(0, 0, 0, 0.16);
+	}
+
+	:global(.dark) .trame-seg-active {
+		border-color: #ffffff;
+		background: linear-gradient(180deg, #f6f6f8 0%, #d2d2d9 100%);
+		color: #111216;
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.7),
+			0 1px 2px rgba(0, 0, 0, 0.28);
+	}
+
+	.trame-stat {
+		border-color: var(--tr-border);
+		background: color-mix(in srgb, var(--tr-panel) 62%, transparent);
+		color: var(--tr-muted);
+	}
+
+	.trame-stat:hover {
+		border-color: color-mix(in srgb, var(--tr-accent) 28%, var(--tr-border));
+		color: var(--tr-text);
+	}
+
+	.trame-stat-active,
+	.trame-stat-active:hover {
+		border-color: color-mix(in srgb, var(--tr-accent) 38%, transparent);
+		background: color-mix(in srgb, var(--tr-panel) 90%, transparent);
+		color: var(--tr-accent-text);
+	}
+
+	:global(.dark) .trame-stat {
+		background: color-mix(in srgb, var(--tr-panel) 55%, transparent);
+	}
+
+	:global(.dark) .trame-stat-active,
+	:global(.dark) .trame-stat-active:hover {
+		background: color-mix(in srgb, var(--tr-accent) 16%, var(--tr-panel));
+	}
+</style>

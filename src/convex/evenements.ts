@@ -1,6 +1,6 @@
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { canManageEvenements, getCurrentUser } from './permissions';
+import { canManageEvenements, getCurrentUser, normalizeRole } from './permissions';
 
 // Événements de l'agenda partagé (réunion, formation, prospection, gestion
 // dossier). Créés par les managers : administrateur, animateur, directeur d'agence.
@@ -66,7 +66,7 @@ export const listMembres = query({
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
 		const users = await ctx.db.query('users').collect();
-		const scopeAll = user.role === 'administrateur' || user.role === 'directeur de zone';
+		const scopeAll = ['administrateur', 'directeur de zone'].includes(normalizeRole(user.role));
 		return users
 			.filter((u) => {
 				if (u.statut === 'viré') return false;
@@ -116,7 +116,7 @@ export const remove = mutation({
 		const event = await ctx.db.get(args.eventId);
 		if (!event) return;
 		// Directeur d'agence / animateur : uniquement les événements de son agence.
-		const scopeAll = user.role === 'administrateur' || user.role === 'directeur de zone';
+		const scopeAll = ['administrateur', 'directeur de zone'].includes(normalizeRole(user.role));
 		if (!scopeAll && event.agencyId && event.agencyId !== user.agencyId) {
 			throw new Error('Non autorisé.');
 		}
@@ -147,7 +147,7 @@ export const update = mutation({
 		const event = await ctx.db.get(args.eventId);
 		if (!event) return;
 		// Directeur d'agence / animateur : uniquement les événements de son agence.
-		const scopeAll = user.role === 'administrateur' || user.role === 'directeur de zone';
+		const scopeAll = ['administrateur', 'directeur de zone'].includes(normalizeRole(user.role));
 		if (!scopeAll && event.agencyId && event.agencyId !== user.agencyId) {
 			throw new Error('Non autorisé.');
 		}

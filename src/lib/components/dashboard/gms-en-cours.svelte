@@ -6,6 +6,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import QgRankBadge from '$lib/components/qg/QgRankBadge.svelte';
 	import { Lock, Sunrise, Sunset, Users, X } from '@lucide/svelte';
+	import { canAccessAdministration } from '$lib/data/roles';
 
 	type GmsRole = 'ouverture' | 'fermeture';
 	type PlanningJour = { jour: number; ouvertures: string[]; fermetures: string[] };
@@ -40,13 +41,16 @@
 	type DropTarget =
 		{ gmsId: string; jour: number; role: GmsRole } | { gmsId: string; roster: true };
 
+	let { editable = false }: { editable?: boolean } = $props();
+
 	const gmsQuery = useQuery(api.gms.list, () => (authState.isAuthenticated ? {} : 'skip'));
 	const membresQuery = useQuery(api.gms.listMembres, () =>
 		authState.isAuthenticated ? {} : 'skip'
 	);
 	const profile = useQuery(api.users.getProfile, () => (authState.isAuthenticated ? {} : 'skip'));
 	const assignGms = useMutation(api.gms.assign);
-	const estAdmin = $derived(profile.data?.role === 'administrateur');
+	const peutGerer = $derived(canAccessAdministration(profile.data?.role));
+	const estAdmin = $derived(editable && peutGerer);
 
 	const joursGms = ['L', 'M', 'M', 'J', 'V', 'S'];
 	const joursPlanning = [
@@ -392,6 +396,13 @@
 			<span class="text-[9.5px] font-extrabold tracking-wide text-amber-700 dark:text-amber-300"
 				>JOUR {jourGms}/6</span
 			>
+			{#if !editable && peutGerer}
+				<a
+					href="/administration?tab=gms"
+					class="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-700 no-underline transition-colors hover:bg-amber-400/20 dark:text-amber-300"
+					>Gérer</a
+				>
+			{/if}
 		</div>
 
 		<div class="space-y-2.5">
@@ -426,7 +437,7 @@
 								{#if estAdmin}
 									— glisse un membre sur un jour, ou dépose ici pour retirer
 								{:else}
-									— seul un administrateur peut modifier le planning
+									— planning modifiable depuis Administration
 								{/if}
 							</span>
 						</div>

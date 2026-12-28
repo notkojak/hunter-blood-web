@@ -1,33 +1,44 @@
 export const roles = [
 	'administrateur',
 	'directeur de zone',
-	'animateur de zone',
 	"directeur d'agence",
-	"animateur d'équipe",
 	'commercial'
 ] as const;
 
 export type Role = (typeof roles)[number];
 
+/**
+ * Normalise les anciens libellés éventuellement encore présents dans une
+ * session ou une réponse : animateur de zone → directeur d'agence,
+ * animateur d'équipe → commercial.
+ */
+export function normalizeRole(role: string | null | undefined): string {
+	const value = String(role ?? '')
+		.trim()
+		.toLowerCase();
+	if (value === 'animateur de zone' || value === 'animateur') return "directeur d'agence";
+	if (value === "animateur d'équipe") return 'commercial';
+	return value;
+}
+
 export const ADMIN_ROLES = ['administrateur', 'directeur de zone', "directeur d'agence"] as const;
 
 export function canAccessAdministration(role: string | null | undefined): boolean {
-	return !!role && (ADMIN_ROLES as readonly string[]).includes(role);
+	return (ADMIN_ROLES as readonly string[]).includes(normalizeRole(role));
 }
 
 /**
- * Vue Direction : managers de périmètre (l'animateur de zone voit les chiffres
- * de son agence, sans pouvoir administrer les comptes).
+ * Vue Direction : managers de périmètre (administrateur, directeur de zone,
+ * directeur d'agence).
  */
 export const PILOTAGE_ROLES = [
 	'administrateur',
 	'directeur de zone',
-	'animateur de zone',
 	"directeur d'agence"
 ] as const;
 
 export function canViewPilotage(role: string | null | undefined): boolean {
-	return !!role && (PILOTAGE_ROLES as readonly string[]).includes(role);
+	return (PILOTAGE_ROLES as readonly string[]).includes(normalizeRole(role));
 }
 
 /**
@@ -41,7 +52,7 @@ export const REASSIGN_ROLES = [
 ] as const;
 
 export function canReassignContact(role: string | null | undefined): boolean {
-	return !!role && (REASSIGN_ROLES as readonly string[]).includes(role);
+	return (REASSIGN_ROLES as readonly string[]).includes(normalizeRole(role));
 }
 
 /**
@@ -54,14 +65,11 @@ export function canReassignContact(role: string | null | undefined): boolean {
 export const CRM_WRITE_ROLES = [
 	'administrateur',
 	'directeur de zone',
-	'animateur de zone',
-	"directeur d'agence",
-	"animateur d'équipe",
-	'animateur'
+	"directeur d'agence"
 ] as const;
 
 export function canWriteCrm(role: string | null | undefined): boolean {
-	return !!role && (CRM_WRITE_ROLES as readonly string[]).includes(role);
+	return (CRM_WRITE_ROLES as readonly string[]).includes(normalizeRole(role));
 }
 
 /**
@@ -69,10 +77,11 @@ export function canWriteCrm(role: string | null | undefined): boolean {
  * (et donc le déblocage d'une place par le responsable des poses).
  */
 export function isAdministrateur(role: string | null | undefined): boolean {
-	return role === 'administrateur';
+	return normalizeRole(role) === 'administrateur';
 }
 
 export function capitalizeRole(role: string | null | undefined): string {
-	if (!role) return '';
-	return role.charAt(0).toUpperCase() + role.slice(1);
+	const value = normalizeRole(role);
+	if (!value) return '';
+	return value.charAt(0).toUpperCase() + value.slice(1);
 }

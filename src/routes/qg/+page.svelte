@@ -15,7 +15,6 @@
 		GraduationCap,
 		Gift,
 		Lock,
-		RotateCcw,
 		ShieldCheck,
 		Sparkles,
 		Star,
@@ -27,36 +26,27 @@
 
 	const profil = useQuery(api.qg.monProfil, () => (authState.isAuthenticated ? {} : 'skip'));
 	const boutique = useQuery(api.qg.boutique, () => (authState.isAuthenticated ? {} : 'skip'));
-	const equipe = useQuery(api.qg.demandesEquipe, () => (authState.isAuthenticated ? {} : 'skip'));
 	const collectif = useQuery(api.qg.collectif, () => (authState.isAuthenticated ? {} : 'skip'));
 	const parcours = useQuery(api.qg.parcoursNiveaux, () =>
-		authState.isAuthenticated ? {} : 'skip'
-	);
-	const promotions = useQuery(api.qg.promotionsAValider, () =>
 		authState.isAuthenticated ? {} : 'skip'
 	);
 	const organigrammeQuery = useQuery(api.qg.organigramme, () =>
 		authState.isAuthenticated ? {} : 'skip'
 	);
 	let periodeClassement = $state<'semaine' | 'mois' | 'tout'>('mois');
-	let onglet = $state<
-		'niveau' | 'classement' | 'organisation' | 'boutique' | 'collectif' | 'equipe'
-	>('niveau');
+	let onglet = $state<'niveau' | 'classement' | 'organisation' | 'boutique' | 'collectif'>(
+		'niveau'
+	);
 	let choixManager = $state<Record<string, string>>({});
 	const classement = useQuery(api.qg.classement, () =>
 		authState.isAuthenticated ? { periode: periodeClassement } : 'skip'
 	);
 	const demander = useMutation(api.qg.demander);
 	const annuler = useMutation(api.qg.annulerDemande);
-	const decider = useMutation(api.qg.decider);
 	const demanderCollectif = useMutation(api.qg.demanderCollectif);
 	const annulerCollectif = useMutation(api.qg.annulerDemandeCollectif);
-	const deciderCollectif = useMutation(api.qg.deciderCollectif);
-	const validerNiveau = useMutation(api.qg.validerNiveau);
 	const assignerProspecteur = useMutation(api.qg.assignerProspecteur);
 	const retirerProspecteur = useMutation(api.qg.retirerProspecteur);
-	const resetCreditsMensuels = useMutation(api.qg.reinitialiserCreditsMensuels);
-	const basculerDoubleXp = useMutation(api.qg.basculerDoubleXp);
 	const etatDoubleXp = useQuery(api.qg.etatDoubleXp, () =>
 		authState.isAuthenticated ? {} : 'skip'
 	);
@@ -64,7 +54,6 @@
 	let message = $state('');
 	let erreur = $state('');
 	let busy = $state('');
-	let resetConfirmOpen = $state(false);
 
 	const p = $derived(profil.data);
 	const doubleXpActif = $derived(etatDoubleXp.data?.actif === true);
@@ -74,8 +63,7 @@
 		{ id: 'classement' as const, label: 'Classement' },
 		{ id: 'organisation' as const, label: 'Organisation' },
 		{ id: 'boutique' as const, label: 'Boutique' },
-		{ id: 'collectif' as const, label: 'Collectif' },
-		...(b?.manager ? [{ id: 'equipe' as const, label: 'Équipe' }] : [])
+		{ id: 'collectif' as const, label: 'Collectif' }
 	]);
 	const rewards = $derived(b?.rewards ?? []);
 	const demandes = $derived(b?.demandes ?? []);
@@ -85,12 +73,10 @@
 			demandes.filter((d: any) => d.status === 'en_attente').map((d: any) => [d.rewardId, d])
 		)
 	);
-	const pendingEquipe = $derived((equipe.data ?? []) as any[]);
 	const classementData = $derived(classement.data);
 	const lignesClassement = $derived((classementData?.classement ?? []) as any[]);
 	const maxXp = $derived(lignesClassement[0]?.total ?? 0);
 	const niveaux = $derived((parcours.data?.levels ?? []) as any[]);
-	const promotionsListe = $derived((promotions.data ?? []) as any[]);
 	const orgMembres = $derived((organigrammeQuery.data?.membres ?? []) as any[]);
 	const orgAffectations = $derived((organigrammeQuery.data?.affectations ?? []) as any[]);
 	const estEncadrantOrg = (m: any) =>
@@ -308,7 +294,7 @@
 		erreur = '';
 		try {
 			await demander({ rewardId: reward.id });
-			message = `Demande envoyée pour « ${reward.title} ». Tes crédits sont réservés jusqu’à la validation.`;
+			message = `Demande envoyée pour « ${reward.title} ». Tes crédits sont réservés jusqu’à validation par l’administration.`;
 		} catch (e) {
 			erreur = e instanceof Error ? e.message : 'Impossible de créer la demande.';
 		} finally {
@@ -330,21 +316,6 @@
 		}
 	}
 
-	async function traiter(d: any, accepter: boolean) {
-		busy = d.id;
-		message = '';
-		erreur = '';
-		try {
-			await decider({ demandeId: d.id, accepter });
-			message = accepter
-				? `Demande de ${d.userName} validée : ${d.rewardTitle}.`
-				: `Demande de ${d.userName} refusée : crédits restitués.`;
-		} catch (e) {
-			erreur = e instanceof Error ? e.message : 'Impossible de traiter la demande.';
-		} finally {
-			busy = '';
-		}
-	}
 	async function proposerCollectif(reward: any) {
 		busy = `co-${reward.id}`;
 		message = '';
@@ -373,66 +344,6 @@
 		}
 	}
 
-	async function traiterCollectif(d: any, accepter: boolean) {
-		busy = `co-${d.id}`;
-		message = '';
-		erreur = '';
-		try {
-			await deciderCollectif({ demandeId: d.id, accepter });
-			message = accepter
-				? `Sortie collective validée : ${d.rewardTitle}.`
-				: `Proposition collective refusée : crédits collectifs restitués.`;
-		} catch (e) {
-			erreur = e instanceof Error ? e.message : 'Impossible de traiter cette proposition.';
-		} finally {
-			busy = '';
-		}
-	}
-	async function basculerDoubleXpDuJour() {
-		busy = 'double-xp';
-		message = '';
-		erreur = '';
-		try {
-			const actif = !doubleXpActif;
-			await basculerDoubleXp({ actif });
-			message = actif
-				? 'Double XP activé : XP et crédits comptent double pour le reste de la journée (heure de Paris).'
-				: 'Double XP désactivé pour aujourd’hui.';
-		} catch (e) {
-			erreur = e instanceof Error ? e.message : 'Impossible de modifier le Double XP.';
-		} finally {
-			busy = '';
-		}
-	}
-
-	async function reinitialiserCreditsDuMois() {
-		busy = 'reset-credits';
-		message = '';
-		erreur = '';
-		try {
-			const res: any = await resetCreditsMensuels({});
-			message = `Crédits réinitialisés : ${res.creditsPersonnels ?? 0} crédits personnels et ${res.creditsCollectifs ?? 0} crédits collectifs remis à zéro${res.demandesAnnulees ? ` · ${res.demandesAnnulees} demande(s) en attente annulée(s)` : ''}.`;
-			resetConfirmOpen = false;
-		} catch (e) {
-			erreur = e instanceof Error ? e.message : 'Impossible de réinitialiser les crédits.';
-		} finally {
-			busy = '';
-		}
-	}
-
-	async function validerPromotion(promo: any) {
-		busy = `promo-${promo.userId}-${promo.niveauSuivant}`;
-		message = '';
-		erreur = '';
-		try {
-			await validerNiveau({ userId: promo.userId, niveau: promo.niveauSuivant });
-			message = `Palier ${promo.niveauSuivant} · ${promo.niveauSuivantTitre} validé pour ${promo.name}.`;
-		} catch (e) {
-			erreur = e instanceof Error ? e.message : 'Impossible de valider ce palier.';
-		} finally {
-			busy = '';
-		}
-	}
 	async function assignerAuManager(prospecteurId: string) {
 		const managerId = choixManager[prospecteurId];
 		if (!managerId) {
@@ -936,7 +847,7 @@
 						Boutique QG
 					</h2>
 					<p class="mt-0.5 text-[12px] text-muted-foreground">
-						Échange tes crédits contre des avantages, validés par un responsable.
+						Échange tes crédits contre des avantages, validés depuis l’administration.
 					</p>
 				</div>
 				<span
@@ -1090,90 +1001,6 @@
 					Double XP actif aujourd’hui · XP et crédits comptent double jusqu’à minuit (heure de Paris)
 				</div>
 			{/if}
-			{#if p?.isAdmin}
-				<div class="qg-game-card rounded-[18px] border border-line/70 bg-card2/50 p-4">
-					<div class="flex flex-wrap items-center justify-between gap-3">
-						<div class="flex min-w-0 items-start gap-3">
-							<span
-								class="grid size-9 shrink-0 place-items-center rounded-[11px] border border-line/70 bg-card text-foreground"
-							>
-								<Zap class="size-4" strokeWidth={1.9} />
-							</span>
-							<div class="min-w-0">
-								<p class="text-[13px] font-bold text-foreground">Double XP du jour</p>
-								<p class="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
-									Active le doublement de l’XP et des crédits pour toute l’agence, y compris la
-									cagnotte collective. L’effet s’applique aux gains à venir et expire
-									automatiquement à minuit (heure de Paris).
-								</p>
-							</div>
-						</div>
-						<button
-							type="button"
-							class={doubleXpActif
-								? 'ui-btn-soft rounded-[12px] px-3 py-2 text-[11px] font-bold'
-								: 'ui-btn rounded-[12px] px-3 py-2 text-[11px] font-bold'}
-							onclick={basculerDoubleXpDuJour}
-							disabled={busy === 'double-xp'}
-						>
-							<Zap class="mr-1.5 inline size-3.5" strokeWidth={1.9} />
-							{busy === 'double-xp'
-								? 'Mise à jour…'
-								: doubleXpActif
-									? 'Désactiver pour aujourd’hui'
-									: 'Activer pour aujourd’hui'}
-						</button>
-					</div>
-				</div>
-			{/if}
-			{#if p?.isAdmin}
-				<div class="qg-game-card rounded-[18px] border border-line/70 bg-card2/50 p-4">
-					<div class="flex flex-wrap items-center justify-between gap-3">
-						<div class="flex min-w-0 items-start gap-3">
-							<span
-								class="grid size-9 shrink-0 place-items-center rounded-[11px] border border-line/70 bg-card text-foreground"
-							>
-								<RotateCcw class="size-4" strokeWidth={1.9} />
-							</span>
-							<div class="min-w-0">
-								<p class="text-[13px] font-bold text-foreground">
-									Réinitialisation mensuelle des crédits
-								</p>
-								<p class="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
-									Remet à zéro les crédits personnels et la caisse collective de l’agence. L’XP, les
-									rangs et l’historique sont conservés ; les demandes en attente sont annulées.
-								</p>
-							</div>
-						</div>
-						{#if resetConfirmOpen}
-							<div class="flex flex-wrap items-center gap-2">
-								<button
-									type="button"
-									class="ui-btn-soft rounded-[12px] px-3 py-2 text-[11px] font-bold"
-									onclick={() => (resetConfirmOpen = false)}
-									disabled={busy === 'reset-credits'}>Annuler</button
-								>
-								<button
-									type="button"
-									class="ui-btn rounded-[12px] px-3 py-2 text-[11px] font-bold"
-									onclick={reinitialiserCreditsDuMois}
-									disabled={busy === 'reset-credits'}
-								>
-									{busy === 'reset-credits' ? 'Réinitialisation…' : 'Confirmer le reset'}
-								</button>
-							</div>
-						{:else}
-							<button
-								type="button"
-								class="ui-btn-soft rounded-[12px] px-3 py-2 text-[11px] font-bold"
-								onclick={() => (resetConfirmOpen = true)}
-							>
-								<RotateCcw class="mr-1.5 inline size-3.5" strokeWidth={1.9} /> Réinitialiser les crédits
-							</button>
-						{/if}
-					</div>
-				</div>
-			{/if}
 			<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each recompensesCollectives as reward (reward.id)}
 					{@const attente = collectifEnAttente.get(reward.id)}
@@ -1270,23 +1097,6 @@
 												class="h-7 px-2 text-[11px]"
 												disabled={busy === `co-${d.id}`}
 												onclick={() => annulerDemandeCollective(d)}>Annuler</Button
-											>
-										{/if}
-										{#if d.status === 'en_attente' && co?.manager}
-											<Button
-												size="sm"
-												class="h-7 gap-1 px-2 text-[11px]"
-												disabled={busy === `co-${d.id}`}
-												onclick={() => traiterCollectif(d, true)}
-												><Check class="size-3" /> Valider</Button
-											>
-											<Button
-												variant="outline"
-												size="sm"
-												class="h-7 gap-1 px-2 text-[11px] text-rose-500"
-												disabled={busy === `co-${d.id}`}
-												onclick={() => traiterCollectif(d, false)}
-												><X class="size-3" /> Refuser</Button
 											>
 										{/if}
 									</div>
@@ -1471,109 +1281,5 @@
 				</div>
 			</div>
 		</section>
-	{:else if onglet === 'equipe' && b?.manager}
-		{#if p?.isAdmin}
-			<Card
-				class="gap-0 rounded-[22px] border border-violet-500/25 bg-violet-500/[0.035] py-0 shadow-sm"
-			>
-				<CardHeader class="px-5 pt-5 pb-0">
-					<CardTitle class="flex items-center gap-2 text-[15px] font-semibold">
-						<ShieldCheck class="size-4 text-violet-500 dark:text-violet-300" strokeWidth={1.8} />
-						Promotions à valider par l’administration
-						{#if promotionsListe.length}
-							<span
-								class="rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-600 dark:text-violet-300"
-								>{promotionsListe.length}</span
-							>
-						{/if}
-					</CardTitle>
-				</CardHeader>
-				<CardContent class="px-5 pt-3 pb-5">
-					{#if promotionsListe.length === 0}
-						<p class="text-[12.5px] text-muted-foreground">
-							Aucune promotion en attente : les employés n’ont pas encore atteint l’XP d’un palier 6
-							à 9.
-						</p>
-					{:else}
-						<div class="divide-y divide-line rounded-xl bg-card2 px-3">
-							{#each promotionsListe as promo (promo.userId)}
-								<div class="flex flex-wrap items-center justify-between gap-3 py-3 text-[12px]">
-									<div class="flex min-w-0 items-center gap-3">
-										<QgRankBadge
-											label={initiales(promo.name)}
-											tone="violet"
-											size={38}
-											photo={promo.photo || null}
-										/>
-										<div class="min-w-0">
-											<p class="font-semibold text-foreground">{promo.name}</p>
-											<p class="mt-0.5 text-[11px] text-muted-foreground">
-												{promo.xpTotal} XP · Palier {promo.niveauActuel}
-												{promo.niveauActuelTitre} → Palier {promo.niveauSuivant}
-												{promo.niveauSuivantTitre}
-											</p>
-										</div>
-									</div>
-									<Button
-										size="sm"
-										class="h-8 gap-1.5 px-3 text-[11px]"
-										disabled={busy === `promo-${promo.userId}-${promo.niveauSuivant}`}
-										onclick={() => validerPromotion(promo)}
-									>
-										<Check class="size-3.5" /> Valider le palier {promo.niveauSuivant}
-									</Button>
-								</div>
-							{/each}
-						</div>
-					{/if}
-				</CardContent>
-			</Card>
-		{/if}
-		<Card
-			class="gap-0 rounded-[22px] border border-line/80 bg-card py-0 shadow-sm shadow-black/[0.025]"
-		>
-			<CardHeader class="px-5 pt-5 pb-0">
-				<CardTitle class="flex items-center gap-2 text-[15px] font-semibold">
-					Demandes individuelles à valider
-					{#if pendingEquipe.length}<span
-							class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-300"
-							>{pendingEquipe.length}</span
-						>{/if}
-				</CardTitle>
-			</CardHeader>
-			<CardContent class="px-5 pt-3 pb-5">
-				{#if pendingEquipe.length === 0}
-					<p class="text-[12.5px] text-muted-foreground">Aucune demande individuelle en attente.</p>
-				{:else}
-					<div class="divide-y divide-line rounded-xl bg-card2 px-3">
-						{#each pendingEquipe as d (d.id)}
-							<div class="flex flex-wrap items-center justify-between gap-3 py-3 text-[12px]">
-								<div class="min-w-0">
-									<p class="font-semibold text-foreground">{d.userName} · {d.rewardTitle}</p>
-									<p class="mt-0.5 text-[11px] text-muted-foreground">
-										{dateCourte(d.createdAt)} · {d.cost} crédits réservés
-									</p>
-								</div>
-								<div class="flex items-center gap-2">
-									<Button
-										size="sm"
-										class="h-8 gap-1.5 px-3 text-[11px]"
-										disabled={busy === d.id}
-										onclick={() => traiter(d, true)}><Check class="size-3.5" /> Valider</Button
-									>
-									<Button
-										variant="outline"
-										size="sm"
-										class="h-8 gap-1.5 px-3 text-[11px] text-rose-500"
-										disabled={busy === d.id}
-										onclick={() => traiter(d, false)}><X class="size-3.5" /> Refuser</Button
-									>
-								</div>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</CardContent>
-		</Card>
 	{/if}
 </div>

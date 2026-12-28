@@ -3,14 +3,15 @@ import { v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import { getCurrentUser } from './permissions';
 import { visibleAgencyIds } from './access';
-import { ROLE_ADMIN, ROLE_ZONE } from './permissions';
+import { ROLE_ADMIN, ROLE_ZONE, normalizeRole } from './permissions';
 
 // Fixent les objectifs mensuels (CA + RDV) : le directeur d'agence (son agence)
 // et l'administrateur / directeur de zone (toutes les agences).
 const ROLE_DIRECTEUR = "directeur d'agence";
 
 function canSetObjectifs(user: Doc<'users'>): boolean {
-	return user.role === ROLE_DIRECTEUR || user.role === ROLE_ADMIN || user.role === ROLE_ZONE;
+	const role = normalizeRole(user.role);
+	return role === ROLE_DIRECTEUR || role === ROLE_ADMIN || role === ROLE_ZONE;
 }
 
 // Enregistre (crée ou met à jour) l'objectif mensuel d'un employé.
@@ -35,7 +36,7 @@ export const set = mutation({
 		}
 		// Le directeur d'agence ne cible que les employés de son agence ;
 		// l'administrateur peut cibler tous les employés.
-		if (user.role === ROLE_DIRECTEUR && target.agencyId !== user.agencyId) {
+		if (normalizeRole(user.role) === ROLE_DIRECTEUR && target.agencyId !== user.agencyId) {
 			throw new Error('Non autorisé pour cet employé.');
 		}
 		if (!/^\d{4}-\d{2}$/.test(args.mois)) {
@@ -112,7 +113,7 @@ export const listTargets = query({
 				_id: u._id,
 				firstName: u.firstName ?? '',
 				lastName: u.lastName ?? '',
-				role: u.role ?? null,
+				role: u.role ? normalizeRole(u.role) : null,
 				isMe: u._id === user._id
 			}))
 			.sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));

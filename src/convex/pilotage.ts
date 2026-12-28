@@ -1,7 +1,7 @@
 import { query } from './_generated/server';
 import { v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
-import { getCurrentUser, isZoneManager } from './permissions';
+import { getCurrentUser, isZoneManager, normalizeRole } from './permissions';
 import { canViewAllCrm, visibleAgencyIds } from './access';
 
 // Pilotage de l'agence : une vue consolidée par agence, un entonnoir de
@@ -307,7 +307,7 @@ export const direction = query({
 				return {
 					_id: u._id,
 					name: displayName(u),
-					role: u.role ?? null,
+					role: u.role ? normalizeRole(u.role) : null,
 					agencyId: u.agencyId ?? null,
 					caValide: Math.round(ca * 100) / 100,
 					ventes: Math.round(nbVentes * 100) / 100,

@@ -1,20 +1,18 @@
 import { query, type QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
-import { getCurrentUser, isAdmin, isZoneManager } from './permissions';
+import { getCurrentUser, isAdmin, isZoneManager, normalizeRole } from './permissions';
 
 // Rôles qui ont une vue « équipe/agence » sur le CRM (tous les contacts, clients
 // et ventes du périmètre), par opposition aux commerciaux qui ne voient que les
 // leurs. L'animateur de zone voit son agence comme le directeur d'agence.
 export const CRM_MANAGER_ROLES = [
-	'animateur de zone',
-	'animateur', // ancien libellé (alias) en attendant la migration
 	"directeur d'agence",
 	'directeur de zone',
 	'administrateur'
 ] as const;
 
 export function canViewAllCrm(user: Doc<'users'>): boolean {
-	return !!user.role && (CRM_MANAGER_ROLES as readonly string[]).includes(user.role);
+	return (CRM_MANAGER_ROLES as readonly string[]).includes(normalizeRole(user.role));
 }
 
 function userName(u: { firstName?: string; lastName?: string; email?: string }): string {
@@ -34,7 +32,7 @@ function userName(u: { firstName?: string; lastName?: string; email?: string }):
 	// Admin et directeur de zone : mêmes droits — vue sur toutes les agences.
 	if (isAdmin(user)) return null;
 
-	if (user.role === 'directeur de zone') {
+	if (normalizeRole(user.role) === 'directeur de zone') {
 		// Zone du directeur : champ `zone` du profil, sinon celle de son agence.
 		let zone = (user as Doc<'users'>).zone ?? undefined;
 		if (!zone && user.agencyId) {
@@ -96,7 +94,7 @@ export const listAssignables = query({
 			.map((u) => ({
 				_id: u._id,
 				name: userName(u),
-				role: u.role ?? null,
+				role: u.role ? normalizeRole(u.role) : null,
 				isMe: u._id === user._id
 			}))
 			.sort((a, b) => (a.isMe ? -1 : b.isMe ? 1 : a.name.localeCompare(b.name)));

@@ -57,13 +57,9 @@
 	// carte et un bilan terrain partagés à l'échelle de l'agence.
 	const isScopeAll = $derived(
 		!!profile.data &&
-			[
-				'administrateur',
-				'directeur de zone',
-				'animateur de zone',
-				'animateur',
-				"directeur d'agence"
-			].includes(profile.data.role ?? '')
+			['administrateur', 'directeur de zone', "directeur d'agence"].includes(
+				profile.data.role ?? ''
+			)
 	);
 	const people = useQuery(api.access.listPeople, () =>
 		authState.isAuthenticated && isScopeAll ? {} : 'skip'

@@ -93,13 +93,9 @@
 		(evenements.data ?? []).filter((e) => canSeeGestion || e.type !== 'gestion')
 	);
 	const canCreateEvents = $derived(
-		[
-			'administrateur',
-			'directeur de zone',
-			'animateur de zone',
-			'animateur',
-			"directeur d'agence"
-		].includes(profile.data?.role ?? '')
+		['administrateur', 'directeur de zone', "directeur d'agence"].includes(
+			profile.data?.role ?? ''
+		)
 	);
 
 	type EventRow = {

@@ -45,8 +45,7 @@
 	// Superviseurs de zone (directeur de zone, animateur de zone) : pas
 	// d'objectifs (cases vides) et exclus du total. Ils restent affichés sous
 	// une ligne séparatrice « AUTRES » car ils peuvent avoir du CA.
-	const isZoneManagerRow = (m: TeamMember): boolean =>
-		m.role === 'directeur de zone' || m.role === 'animateur de zone' || m.role === 'animateur';
+	const isZoneManagerRow = (m: TeamMember): boolean => m.role === 'directeur de zone';
 
 	// Classement des commerciaux par performance : TOTAL HT, puis CA HT (de la
 	// période), puis VENTES, puis TOTAL de RDV — descendant, puis nom.

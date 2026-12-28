@@ -12,7 +12,8 @@ import {
 	canManageEmployes,
 	getCurrentUser,
 	isAdmin,
-	isZoneManager
+	isZoneManager,
+	normalizeRole
 } from './permissions';
 import type { Doc, Id } from './_generated/dataModel';
 import { niveauPourXp } from './qg';
@@ -20,9 +21,7 @@ import { niveauPourXp } from './qg';
 const ROLES = [
 	'administrateur',
 	'directeur de zone',
-	'animateur de zone',
 	"directeur d'agence",
-	"animateur d'équipe",
 	'commercial'
 ] as const;
 
@@ -52,17 +51,20 @@ export const fireDoc = internalMutation({
 	}
 });
 
-// Migration : renomme le poste « animateur » (ancien libellé) en « animateur de
-// zone » dans les comptes déjà créés.
+// Migration des anciens libellés vers les 4 rôles simplifiés :
+// animateur de zone / animateur → directeur d'agence ; animateur d'équipe → commercial.
 export const migrateAnimateurRole = internalMutation({
 	args: {},
 	handler: async (ctx) => {
 		const users = await ctx.db.query('users').collect();
 		let migrated = 0;
 		for (const u of users) {
-			// Cast : l'ancien libellé « animateur » n'est plus dans le type du schéma.
-			if ((u as { role?: unknown }).role === 'animateur') {
-				await ctx.db.patch(u._id, { role: 'animateur de zone' });
+			const role = normalizeRole(u.role);
+			if (role && role !== u.role && (ROLES as readonly string[]).includes(role)) {
+				await ctx.db.patch(u._id, {
+					role: role as Role,
+					roleHistory: [...(u.roleHistory ?? []), { role, at: Date.now() }]
+				});
 				migrated++;
 			}
 		}
@@ -82,7 +84,7 @@ export const list = query({
 
 		const visible = users.filter((u) => {
 			// Seuls l'admin et le directeur de zone voient les comptes administrateurs.
-			if (u.role === 'administrateur') return isAdmin(user);
+			if (normalizeRole(u.role) === 'administrateur') return isAdmin(user);
 			// Tous les managers (dont le directeur d'agence) voient tous les employés,
 			// tous postes et toutes agences confondues (y compris soi-même).
 			return true;
@@ -93,7 +95,7 @@ export const list = query({
 			firstName: u.firstName ?? null,
 			lastName: u.lastName ?? null,
 			email: u.email ?? null,
-			role: u.role ?? null,
+			role: u.role ? normalizeRole(u.role) : null,
 			agencyId: u.agencyId ?? null,
 			agencyName: agenceName(u.agencyId),
 			dateEntree: u.dateEntree ?? null,
@@ -156,11 +158,11 @@ export const create = action({
 				firstName: args.firstName,
 				lastName: args.lastName,
 				birthDate: args.birthDate,
-				role: args.role as Role,
+				role: normalizeRole(args.role) as Role,
 				agencyId: args.agencyId,
 				dateEntree: args.dateEntree,
 				statut: 'actif',
-				roleHistory: [{ role: args.role, at: Date.now() }]
+				roleHistory: [{ role: normalizeRole(args.role), at: Date.now() }]
 			}
 		});
 	}
@@ -245,8 +247,8 @@ export const update = mutation({
 			if (!(ROLES as readonly string[]).includes(args.role)) {
 				throw new Error('Rôle invalide.');
 			}
-			patch.role = args.role as Role;
-			patch.roleHistory = [...(target.roleHistory ?? []), { role: args.role, at: Date.now() }];
+			patch.role = normalizeRole(args.role) as Role;
+			patch.roleHistory = [...(target.roleHistory ?? []), { role: normalizeRole(args.role), at: Date.now() }];
 		}
 
 		await ctx.db.patch(args.employeId, patch);
@@ -333,7 +335,7 @@ export const listRdvCommerciaux = query({
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
 		const users = await ctx.db.query('users').collect();
-		const scopeAll = user.role === 'administrateur' || user.role === 'directeur de zone';
+		const scopeAll = ['administrateur', 'directeur de zone'].includes(normalizeRole(user.role));
 		return users
 			.filter((u) => {
 				if (u.statut === 'viré') return false;
@@ -344,7 +346,7 @@ export const listRdvCommerciaux = query({
 				_id: u._id,
 				firstName: u.firstName ?? '',
 				lastName: u.lastName ?? '',
-				role: u.role ?? null,
+				role: u.role ? normalizeRole(u.role) : null,
 				photo: u.photo ?? null
 			}));
 	}
@@ -357,12 +359,12 @@ export const listVendeurs = query({
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
 		const users = await ctx.db.query('users').collect();
-		const scopeAll = user.role === 'administrateur' || user.role === 'directeur de zone';
+		const scopeAll = ['administrateur', 'directeur de zone'].includes(normalizeRole(user.role));
 		return users
 			.filter((u) => {
 				if (u._id === user._id) return true;
 				if (u.statut === 'viré') return false;
-				if (u.role === 'administrateur') return false;
+				if (normalizeRole(u.role) === 'administrateur') return false;
 				if (!scopeAll && u.agencyId !== user.agencyId) return false;
 				return true;
 			})
@@ -754,7 +756,7 @@ export const listTeamMembers = query({
 					firstName: u.firstName ?? '',
 					lastName: u.lastName ?? '',
 					email: u.email ?? '',
-					role: u.role ?? null,
+					role: u.role ? normalizeRole(u.role) : null,
 					statut: u.statut ?? 'actif',
 					objectiveCa: obj?.ca ?? 30000,
 					objectiveRdv: obj?.rdv ?? 40,

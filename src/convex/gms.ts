@@ -1,6 +1,6 @@
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { getCurrentUser, ROLE_ADMIN } from './permissions';
+import { canManageGms, getCurrentUser, normalizeRole } from './permissions';
 import { visibleAgencyIds } from './access';
 import type { Doc, Id } from './_generated/dataModel';
 
@@ -47,7 +47,7 @@ export const listMembres = query({
 				name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email || 'Commercial',
 				photo: u.photo ?? null,
 				agencyId: u.agencyId ?? null,
-				role: u.role ?? null
+				role: u.role ? normalizeRole(u.role) : null
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 	}
@@ -85,8 +85,8 @@ export const assign = mutation({
 	},
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		if (user.role !== ROLE_ADMIN) {
-			throw new Error('Seul un administrateur peut modifier le planning de la GMS.');
+		if (!canManageGms(user)) {
+			throw new Error('Seuls les responsables peuvent modifier le planning de la GMS.');
 		}
 		const existing = await ctx.db
 			.query('gms')
@@ -138,10 +138,14 @@ export const upsert = mutation({
 		label: v.string(),
 		latitude: v.number(),
 		longitude: v.number(),
-		createdAt: v.number()
+		createdAt: v.number(),
+		agencyId: v.optional(v.id('agences'))
 	},
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
+		if (!canManageGms(user)) {
+			throw new Error('Seuls les responsables peuvent gérer les GMS.');
+		}
 		const label = args.label.trim();
 		if (!label) throw new Error("L'intitulé est obligatoire.");
 		if (
@@ -152,24 +156,37 @@ export const upsert = mutation({
 		) {
 			throw new Error('Coordonnées de la GMS invalides.');
 		}
+		const scope = await visibleAgencyIds(ctx, user);
 		const existing = await ctx.db
 			.query('gms')
 			.withIndex('by_externalId', (q) => q.eq('externalId', args.id))
 			.first();
 		if (existing) {
-			const scope = await visibleAgencyIds(ctx, user);
 			if (!existing.agencyId || (scope !== null && !scope.has(existing.agencyId))) {
 				throw new Error('Non autorisé pour cette équipe.');
 			}
-			await ctx.db.patch(existing._id, { label });
+			const nextAgencyId = args.agencyId ?? existing.agencyId;
+			if (scope !== null && !scope.has(nextAgencyId)) {
+				throw new Error('Non autorisé pour cette agence.');
+			}
+			await ctx.db.patch(existing._id, {
+				label,
+				latitude: args.latitude,
+				longitude: args.longitude,
+				agencyId: nextAgencyId
+			});
 		} else {
-			if (!user.agencyId) throw new Error('Ton compte doit être rattaché à une agence.');
+			const agencyId = args.agencyId ?? user.agencyId;
+			if (!agencyId) throw new Error('Choisis une agence pour cette GMS.');
+			if (scope !== null && !scope.has(agencyId)) {
+				throw new Error('Non autorisé pour cette agence.');
+			}
 			await ctx.db.insert('gms', {
 				externalId: args.id,
 				label,
 				latitude: args.latitude,
 				longitude: args.longitude,
-				agencyId: user.agencyId ?? undefined,
+				agencyId,
 				createdAt: args.createdAt
 			});
 		}
@@ -180,6 +197,9 @@ export const remove = mutation({
 	args: { id: v.string() },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
+		if (!canManageGms(user)) {
+			throw new Error('Seuls les responsables peuvent gérer les GMS.');
+		}
 		const existing = await ctx.db
 			.query('gms')
 			.withIndex('by_externalId', (q) => q.eq('externalId', args.id))

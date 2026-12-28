@@ -3,7 +3,7 @@ import type { ActionCtx } from './_generated/server';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import { api, internal } from './_generated/api';
-import { getCurrentUser } from './permissions';
+import { getCurrentUser, normalizeRole } from './permissions';
 import { isUserInScope, visibleAgencyIds } from './access';
 import type { Doc, Id } from './_generated/dataModel';
 import { verifierCampagnesConquises } from './campagnes';
@@ -871,13 +871,9 @@ const AFTER_RDV_DOWNGRADE_STATUSES = new Set([
 // Rôles autorisés à gérer les portes des collègues (supprimer / déverrouiller
 // l'état après RDV). Aligné sur les managers de la carte.
 function isDoorManager(role: unknown): boolean {
-	return [
-		'administrateur',
-		'directeur de zone',
-		"directeur d'agence",
-		'animateur',
-		'animateur de zone'
-	].includes(String(role ?? ''));
+	return ['administrateur', 'directeur de zone', "directeur d'agence"].includes(
+		normalizeRole(String(role ?? ''))
+	);
 }
 
 // Pull des changements pour l'utilisateur connecté : renvoie les 7 entités au

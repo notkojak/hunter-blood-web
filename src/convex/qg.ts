@@ -1,6 +1,7 @@
 import { internalMutation, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { getCurrentUser } from './permissions';
+import { canAccessAdministration, getCurrentUser, normalizeRole } from './permissions';
+import { visibleAgencyIds } from './access';
 
 // ---------------------------------------------------------------------------
 // QG du chasseur — première version.
@@ -298,13 +299,7 @@ const EVENEMENTS_GMS: Record<
 	rdv: { xp: 300, credits: 1, label: 'RDV GMS', category: 'Rendez-vous' }
 };
 
-const ROLES_GESTION = new Set([
-	'administrateur',
-	'directeur de zone',
-	"directeur d'agence",
-	'animateur de zone',
-	'manager'
-]);
+const ROLES_GESTION = new Set(['administrateur', 'directeur de zone', "directeur d'agence"]);
 
 // Membres exclus de l'organigramme et des classements (demande direction).
 const QG_MEMBRES_EXCLUS = new Set(['jordan brunot', 'yanis salhi']);
@@ -699,8 +694,8 @@ export const basculerDoubleXp = mutation({
 	args: { actif: v.boolean() },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any)?.role ?? '').toLowerCase();
-		if (role !== 'administrateur' && !(user as any)?.isAdmin) {
+		const role = normalizeRole((user as any)?.role);
+		if (role !== 'administrateur') {
 			throw new Error('Seuls les administrateurs peuvent gérer le Double XP.');
 		}
 		const agencyId = (user as any).agencyId;
@@ -868,8 +863,8 @@ export async function attribuerQgPourGms(
 			.query('qgJournal')
 			.withIndex('by_source', (q: any) => q.eq('sourceKey', sourceKey))
 			.collect();
-		if (dejas.some((e) => !e.reversedAt)) continue;
 		const maintenant = Date.now();
+		if (dejas.some((e) => !e.reversedAt)) continue;
 		const mult = await multiplicateurQg(ctx, agencyId, maintenant);
 		const xpDelta = evenement.xp * mult;
 		const creditsDelta = evenement.credits * mult;
@@ -1080,7 +1075,7 @@ export const monProfil = query({
 		const xpTotal = Number(compte?.xpTotal ?? 0);
 		const credits = Number(compte?.credits ?? 0);
 		const niveau = niveauPourXp(xpTotal, Number(compte?.niveauValide ?? 0));
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		return {
 			userId: String(user._id),
 			isAdmin: role === 'administrateur' || Boolean((user as any).isAdmin),
@@ -1106,7 +1101,7 @@ export const boutique = query({
 			.withIndex('by_user', (q) => q.eq('userId', user._id))
 			.order('desc')
 			.take(50);
-		const role = String((user as any).role ?? '').toLowerCase();
+		const role = normalizeRole((user as any).role);
 		const manager = ROLES_GESTION.has(role) || Boolean((user as any).isAdmin);
 		return {
 			xpTotal,
@@ -1202,8 +1197,8 @@ export const demander = mutation({
 		if (demandes.some((d) => d.rewardId === reward.id && d.status === 'en_attente')) {
 			throw new Error('Tu as déjà une demande en attente pour cet avantage.');
 		}
-		const id = crypto.randomUUID();
 		const maintenant = Date.now();
+		const id = crypto.randomUUID();
 		await ctx.db.patch(compte._id, { credits: credits - reward.cost, updatedAt: maintenant });
 		await ctx.db.insert('qgDemandes', {
 			id,
@@ -1266,8 +1261,8 @@ export const decider = mutation({
 	args: { demandeId: v.string(), accepter: v.boolean(), note: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
-		if (!ROLES_GESTION.has(role) && !(user as any).isAdmin) {
+		const role = normalizeRole((user as any).role);
+		if (!ROLES_GESTION.has(role)) {
 			throw new Error('Seuls les responsables peuvent valider une demande.');
 		}
 		const demande: any = await ctx.db
@@ -1275,6 +1270,11 @@ export const decider = mutation({
 			.withIndex('by_doc_id', (q) => q.eq('id', args.demandeId))
 			.first();
 		if (!demande) throw new Error('Demande introuvable.');
+		const demandeur: any = await ctx.db.get(demande.userId);
+		const scope = await visibleAgencyIds(ctx, user);
+		if (scope !== null && (!demandeur?.agencyId || !scope.has(demandeur.agencyId))) {
+			throw new Error('Non autorisé pour cette agence.');
+		}
 		if (demande.status !== 'en_attente') throw new Error('Cette demande a déjà été traitée.');
 		const maintenant = Date.now();
 		if (args.accepter) {
@@ -1313,8 +1313,9 @@ export const demandesEquipe = query({
 	args: {},
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any).role ?? '').toLowerCase();
-		if (!ROLES_GESTION.has(role) && !(user as any).isAdmin) return [];
+		const role = normalizeRole((user as any).role);
+		if (!ROLES_GESTION.has(role)) return [];
+		const scope = await visibleAgencyIds(ctx, user);
 		const demandes: any[] = await ctx.db
 			.query('qgDemandes')
 			.withIndex('by_status', (q) => q.eq('status', 'en_attente'))
@@ -1322,6 +1323,7 @@ export const demandesEquipe = query({
 		const out = [];
 		for (const d of demandes.sort((a, b) => b.createdAt - a.createdAt)) {
 			const u: any = await ctx.db.get(d.userId);
+			if (scope !== null && (!u?.agencyId || !scope.has(u.agencyId))) continue;
 			const name =
 				[u?.firstName, u?.lastName].filter(Boolean).join(' ').trim() || u?.email || 'Employé';
 			out.push({
@@ -1376,8 +1378,8 @@ export const reinitialiserCreditsMensuels = mutation({
 	args: {},
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
-		const role = String((user as any)?.role ?? '').toLowerCase();
-		if (role !== 'administrateur' && !(user as any)?.isAdmin) {
+		const role = normalizeRole((user as any)?.role);
+		if (role !== 'administrateur') {
 			throw new Error('Seuls les administrateurs peuvent réinitialiser les crédits mensuels.');
 		}
 		const agencyId = (user as any).agencyId;
@@ -1469,7 +1471,7 @@ export const reinitialiserCreditsMensuels = mutation({
 // ---------------------------------------------------------------------------
 
 function estManager(user: any): boolean {
-	const role = String(user?.role ?? '').toLowerCase();
+	const role = normalizeRole(user?.role);
 	return ROLES_GESTION.has(role) || Boolean(user?.isAdmin);
 }
 
@@ -1546,8 +1548,8 @@ export const demanderCollectif = mutation({
 		if (existantes.some((d) => d.rewardId === reward.id && d.status === 'en_attente')) {
 			throw new Error('Une demande est déjà en attente pour cet avantage collectif.');
 		}
-		const id = crypto.randomUUID();
 		const maintenant = Date.now();
+		const id = crypto.randomUUID();
 		await ctx.db.patch(compte._id, { credits: credits - reward.cost, updatedAt: maintenant });
 		await ctx.db.insert('qgCollectifDemandes', {
 			id,
@@ -1757,22 +1759,197 @@ export const classement = query({
 	}
 });
 
+/** Classement des niveaux pour la page Administration : palier courant et XP restante. */
+/** Classement des niveaux pour la page Administration : palier courant et XP restante. */
+export const classementNiveauxAdmin = query({
+	args: {},
+	handler: async (ctx) => {
+		const user = await getCurrentUser(ctx);
+		if (!canAccessAdministration(user.role)) {
+			return { classement: [], totalXp: 0, niveaux: [] };
+		}
+		const scope = await visibleAgencyIds(ctx, user);
+		const agences: any[] = await ctx.db.query('agences').collect();
+		const agencyName = (id: any) => agences.find((a) => String(a._id) === String(id))?.name ?? '';
+		const users: any[] = await ctx.db.query('users').collect();
+		const comptes: any[] = await ctx.db.query('qgComptes').collect();
+		const compteByUser = new Map<string, any>(comptes.map((c) => [String(c.userId), c]));
+		const membres = users.filter((u) => {
+			if (u.statut === 'viré' || estMembreExcluQg(u)) return false;
+			if (scope !== null && (!u.agencyId || !scope.has(u.agencyId))) return false;
+			return true;
+		});
+		const lignes = [];
+		for (const u of membres) {
+			const compte = compteByUser.get(String(u._id));
+			const xpTotal = Number(compte?.xpTotal ?? 0);
+			const niveauValide = Number(compte?.niveauValide ?? 0);
+			const courant = niveauPourXp(xpTotal, niveauValide);
+			const indexCourant = QG_LEVELS.findIndex((n) => n.level === courant.level);
+			const courantDef = QG_LEVELS[indexCourant] ?? QG_LEVELS[0];
+			const suivantDef = QG_LEVELS[indexCourant + 1] ?? null;
+			const awaitingValidation =
+				!!suivantDef &&
+				suivantDef.adminValidation &&
+				xpTotal >= suivantDef.minXp &&
+				niveauValide < suivantDef.level;
+			const nextMinXp = suivantDef?.minXp ?? null;
+			const xpManquant = suivantDef ? Math.max(0, suivantDef.minXp - xpTotal) : 0;
+			const span = suivantDef ? suivantDef.minXp - courantDef.minXp : 0;
+			const progress = suivantDef
+				? awaitingValidation
+					? 100
+					: Math.max(
+							0,
+							Math.min(100, Math.round(((xpTotal - courantDef.minXp) / Math.max(1, span)) * 100))
+						)
+				: 100;
+			const nom =
+				[u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.email || 'Employé';
+
+			lignes.push({
+				userId: String(u._id),
+				name: nom,
+				photo: u.photo ?? '',
+				agencyName: agencyName(u.agencyId),
+				role: normalizeRole(u.role),
+				xpTotal,
+				level: courant.level,
+				title: courant.title,
+				niveauValide,
+				nextLevel: suivantDef?.level ?? null,
+				nextTitle: suivantDef?.title ?? null,
+				nextMinXp,
+				xpManquant,
+				awaitingValidation,
+				progress
+			});
+		}
+		lignes.sort((a, b) => b.xpTotal - a.xpTotal || a.name.localeCompare(b.name, 'fr'));
+		let rang = 0;
+		let precedent: number | null = null;
+		for (const ligne of lignes) {
+			if (precedent === null || ligne.xpTotal !== precedent) rang++;
+			(ligne as any).rang = rang;
+			precedent = ligne.xpTotal;
+		}
+		return {
+			classement: lignes,
+			totalXp: lignes.reduce((sum, l) => sum + l.xpTotal, 0),
+			niveaux: QG_LEVELS.map((n) => ({
+				level: n.level,
+				title: n.title,
+				minXp: n.minXp,
+				adminValidation: n.adminValidation
+			}))
+		};
+	}
+});
+
 function estAdmin(user: any): boolean {
-	return String(user?.role ?? '').toLowerCase() === 'administrateur' || Boolean(user?.isAdmin);
+	return normalizeRole(user?.role) === 'administrateur';
 }
+
+/** Validations à traiter depuis la page Administration (périmètre de l'utilisateur). */
+export const validationsAdmin = query({
+	args: {},
+	handler: async (ctx) => {
+		const user = await getCurrentUser(ctx);
+		if (!canAccessAdministration(user.role)) {
+			return { promotions: [], individuelles: [], collectives: [] };
+		}
+		const scope = await visibleAgencyIds(ctx, user);
+		const agences: any[] = await ctx.db.query('agences').collect();
+		const agencyName = (id: any) => agences.find((a) => String(a._id) === String(id))?.name ?? '';
+		const users: any[] = await ctx.db.query('users').collect();
+		const userById = new Map<string, any>(users.map((u) => [String(u._id), u]));
+		const inScope = (agencyId: any) => scope === null || (!!agencyId && scope.has(agencyId));
+		const displayName = (u: any) =>
+			[u?.firstName, u?.lastName].filter(Boolean).join(' ').trim() || u?.email || 'Employé';
+
+		const promotions = [];
+		for (const u of users) {
+			if (u.statut === 'viré' || estMembreExcluQg(u)) continue;
+			if (!inScope(u.agencyId)) continue;
+			const compte: any = await ctx.db
+				.query('qgComptes')
+				.withIndex('by_user', (q) => q.eq('userId', u._id))
+				.first();
+			const xpTotal = Number(compte?.xpTotal ?? 0);
+			const valide = Number(compte?.niveauValide ?? 0);
+			const prochain = Math.max(6, valide + 1);
+			if (prochain > QG_LEVELS.length) continue;
+			const niveau = QG_LEVELS[prochain - 1];
+			if (xpTotal < niveau.minXp) continue;
+			const courant = niveauPourXp(xpTotal, valide);
+			promotions.push({
+				userId: u._id,
+				name: displayName(u),
+				photo: u.photo ?? '',
+				agencyName: agencyName(u.agencyId),
+				xpTotal,
+				niveauActuel: courant.level,
+				niveauActuelTitre: courant.title,
+				niveauSuivant: prochain,
+				niveauSuivantTitre: niveau.title,
+				nextMinXp: niveau.minXp
+			});
+		}
+		promotions.sort((a, b) => b.xpTotal - a.xpTotal);
+
+		const demandes: any[] = await ctx.db
+			.query('qgDemandes')
+			.withIndex('by_status', (q) => q.eq('status', 'en_attente'))
+			.collect();
+		const individuelles = [];
+		for (const d of demandes.sort((a, b) => b.createdAt - a.createdAt)) {
+			const u = userById.get(String(d.userId));
+			if (!u || !inScope(u.agencyId)) continue;
+			individuelles.push({
+				id: d.id,
+				rewardTitle: d.rewardTitle,
+				cost: d.cost,
+				createdAt: d.createdAt,
+				userName: displayName(u),
+				userId: d.userId,
+				agencyName: agencyName(u.agencyId)
+			});
+		}
+
+		const collectivesDocs: any[] = await ctx.db.query('qgCollectifDemandes').collect();
+		const collectives = [];
+		for (const d of collectivesDocs
+			.filter((x) => x.status === 'en_attente')
+			.sort((a, b) => b.createdAt - a.createdAt)) {
+			if (!inScope(d.agencyId)) continue;
+			const u = userById.get(String(d.userId));
+			collectives.push({
+				id: d.id,
+				rewardTitle: d.rewardTitle,
+				cost: d.cost,
+				createdAt: d.createdAt,
+				userName: u ? displayName(u) : 'Employé',
+				userId: d.userId,
+				agencyName: agencyName(d.agencyId)
+			});
+		}
+
+		return { promotions, individuelles, collectives };
+	}
+});
 
 /** Liste des promotions aux niveaux 6 à 9 en attente de validation administrative. */
 export const promotionsAValider = query({
 	args: {},
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx);
-		if (!estAdmin(user)) return [];
-		const agencyId = (user as any).agencyId;
+		if (!canAccessAdministration(user.role)) return [];
+		const scope = await visibleAgencyIds(ctx, user);
 		const users: any[] = await ctx.db.query('users').collect();
 		const out = [];
 		for (const u of users) {
 			if (u.statut === 'viré' || estMembreExcluQg(u)) continue;
-			if (agencyId && String(u.agencyId ?? '') !== String(agencyId)) continue;
+			if (scope !== null && (!u.agencyId || !scope.has(u.agencyId))) continue;
 			const compte: any = await ctx.db
 				.query('qgComptes')
 				.withIndex('by_user', (q) => q.eq('userId', u._id))
@@ -1807,11 +1984,13 @@ export const validerNiveau = mutation({
 	args: { userId: v.id('users'), niveau: v.number() },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx);
-		if (!estAdmin(user)) throw new Error('Validation réservée à l’administration.');
+		if (!canAccessAdministration(user.role)) {
+			throw new Error('Validation réservée à l’administration.');
+		}
 		const cible: any = await ctx.db.get(args.userId);
 		if (!cible) throw new Error('Employé introuvable.');
-		const agenceAdmin = (user as any).agencyId;
-		if (agenceAdmin && cible.agencyId && String(agenceAdmin) !== String(cible.agencyId)) {
+		const scope = await visibleAgencyIds(ctx, user);
+		if (scope !== null && (!cible.agencyId || !scope.has(cible.agencyId))) {
 			throw new Error('Non autorisé pour cette agence.');
 		}
 		const niveau = QG_LEVELS.find((n) => n.level === args.niveau);
@@ -1871,7 +2050,7 @@ export const organigramme = query({
 				userId: String(u._id),
 				name,
 				photo: u.photo ?? '',
-				role: u.role ?? '',
+				role: normalizeRole(u.role),
 				xpTotal,
 				level: niveau.level,
 				title: niveau.title
@@ -1922,8 +2101,7 @@ export const assignerProspecteur = mutation({
 			Number(compteManager?.xpTotal ?? 0),
 			Number(compteManager?.niveauValide ?? 0)
 		);
-		const estAdminManager =
-			String(manager.role ?? '').toLowerCase() === 'administrateur' || Boolean(manager.isAdmin);
+		const estAdminManager = normalizeRole(manager.role) === 'administrateur';
 		if (niveauManager.level < 6 && !estAdminManager) {
 			throw new Error(
 				'L’animateur doit avoir validé au minimum le palier 6 · Animateur d’équipe commerciale.'
@@ -1937,10 +2115,7 @@ export const assignerProspecteur = mutation({
 			Number(compteProspecteur?.xpTotal ?? 0),
 			Number(compteProspecteur?.niveauValide ?? 0)
 		);
-		if (
-			niveauProspecteur.level >= 6 ||
-			String(prospecteur.role ?? '').toLowerCase() === 'administrateur'
-		) {
+		if (niveauProspecteur.level >= 6 || normalizeRole(prospecteur.role) === 'administrateur') {
 			throw new Error(
 				'Ce membre est déjà manager ou direction : il ne peut pas être affecté comme prospecteur.'
 			);
@@ -2005,7 +2180,7 @@ export const affecterTousAuManager = internalMutation({
 			if (String(u._id) === String(args.managerId)) continue;
 			if (u.statut === 'viré' || estMembreExcluQg(u)) continue;
 			if (String(u.agencyId ?? '') !== String(agencyId)) continue;
-			if (String(u.role ?? '').toLowerCase() === 'administrateur') continue;
+			if (normalizeRole(u.role) === 'administrateur') continue;
 			const existante: any = await ctx.db
 				.query('qgAffectations')
 				.withIndex('by_prospecteur', (q) => q.eq('prospecteurId', u._id))

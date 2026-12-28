@@ -1,12 +1,6 @@
 <script module>
 	// Rôles qui voient tout le CRM (périmètre agence/zone) — miroir de access.ts.
-	const MANAGER = [
-		'animateur de zone',
-		'animateur',
-		"directeur d'agence",
-		'directeur de zone',
-		'administrateur'
-	];
+	const MANAGER = ['administrateur', 'directeur de zone', "directeur d'agence"];
 </script>
 
 <script lang="ts">

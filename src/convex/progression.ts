@@ -1,7 +1,7 @@
 import { mutation, query, type QueryCtx } from './_generated/server';
 import type { Id } from './_generated/dataModel';
 import { v } from 'convex/values';
-import { getCurrentUser, isAnimateurZone } from './permissions';
+import { getCurrentUser } from './permissions';
 import { canViewAllCrm, isUserInScope } from './access';
 import { attribuerXpPourEtapeProgression } from './qg';
 
@@ -202,10 +202,6 @@ export const toggle = mutation({
 		if (!canViewAllCrm(user)) {
 			throw new Error('Réservé aux managers.');
 		}
-		// L'animateur de zone visualise la progression mais ne peut pas la valider.
-		if (isAnimateurZone(user.role)) {
-			throw new Error("L'animateur de zone ne peut pas valider les étapes.");
-		}
 		if (!(await isUserInScope(ctx, user, args.userId))) {
 			throw new Error('Non autorisé.');
 		}
@@ -238,7 +234,7 @@ export const toggle = mutation({
 				updatedAt: Date.now()
 			});
 		}
-		// Chaque étape validée rapporte 20 XP au QG du chasseur ; la retirer
+		// Chaque étape validée rapporte 30 XP au QG du chasseur (×2 si Double XP actif) ; la retirer
 		// annule cette XP. Les crédits boutique ne sont pas concernés.
 		const cible: any = await ctx.db.get(args.userId);
 		const etape = tree.steps.find((s) => s.key === args.step);

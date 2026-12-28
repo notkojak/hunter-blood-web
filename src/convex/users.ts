@@ -1,7 +1,7 @@
 import { internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { getAuthUserId } from '@convex-dev/auth/server';
-import { canManageEmployes, getCurrentUser } from './permissions';
+import { canManageEmployes, getCurrentUser, normalizeRole } from './permissions';
 
 function profileOf(user: {
 	_id: unknown;
@@ -21,7 +21,7 @@ function profileOf(user: {
 		lastName: user.lastName ?? null,
 		email: user.email ?? null,
 		birthDate: user.birthDate ?? null,
-		role: user.role ?? null,
+		role: user.role ? normalizeRole(user.role) : null,
 		name: user.name ?? null,
 		photo: user.photo ?? null,
 		// Statut du compte : permet au client de déconnecter un employé viré

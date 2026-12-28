@@ -8,7 +8,7 @@ import {
 import { paginationOptsValidator } from 'convex/server';
 import { v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
-import { canManageEmployes, canReassignContact, getCurrentUser } from './permissions';
+import { canManageEmployes, canReassignContact, getCurrentUser, normalizeRole } from './permissions';
 import { canViewAllCrm, isUserInScope, visibleAgencyIds } from './access';
 import { qualifValidator } from './schema';
 import { attribuerQgDeballeRdv, attribuerQgRdvAnnule, attribuerQgVenteRdv } from './qg';
@@ -1548,7 +1548,7 @@ export const fusionner = mutation({
 		// Périmètre : un directeur d'agence ne fusionne que dans son agence. Un
 		// administrateur peut aussi réparer une fiche ancienne sans agence.
 		const checkScope = async (contact: Doc<'contacts'>) => {
-			if (user.role === 'administrateur') return;
+			if (normalizeRole(user.role) === 'administrateur') return;
 			if (!contact.agencyId) {
 				throw new Error('Fiche sans agence : lance d’abord la réparation des fiches.');
 			}
