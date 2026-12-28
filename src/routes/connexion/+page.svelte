@@ -167,11 +167,6 @@
 				{/each}
 			</ul>
 		</div>
-
-		<div class="relative z-10 flex items-center gap-2.5 text-[11px] font-medium text-white/35">
-			<span class="h-px w-8 bg-[#8AB4F8]" aria-hidden="true"></span>
-			Hunter · Flat Noir
-		</div>
 	</aside>
 
 	<!-- Formulaire de connexion -->

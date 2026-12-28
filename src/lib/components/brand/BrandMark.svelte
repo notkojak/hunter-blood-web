@@ -1,14 +1,19 @@
+<script module lang="ts">
+	let seq = 0;
+</script>
+
 <script lang="ts">
 	/**
-	 * Le Seuil — le sceau Hunter, en version flat : une porte ouverte sur un
-	 * soleil levant. Tuile bleu doux unie, glyphe nuit. Le même dessin sert
-	 * d'icône d'application (static/favicon.svg) et de signature dans l'interface.
+	 * Logo officiel Hunter : tuile noire, écusson hexagonal bleu incliné à -4.3°
+	 * et médaillon blanc avec le « H ». Même dessin que le favicon et l'app mobile.
 	 */
 	let {
 		size = 40,
 		class: className = '',
 		label = 'Hunter'
 	}: { size?: number; class?: string; label?: string } = $props();
+
+	const uid = `hunter-mark-${++seq}`;
 </script>
 
 <svg
@@ -19,14 +24,59 @@
 	role="img"
 	aria-label={label}
 >
-	<rect x="2" y="2" width="60" height="60" rx="17" fill="#8AB4F8" />
-	<path
-		d="M19 47 V33 A13 13 0 0 1 45 33 V47"
+	<defs>
+		<linearGradient id={`${uid}-body`} x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0" stop-color="#739BF2" />
+			<stop offset="0.55" stop-color="#3F7BF0" />
+			<stop offset="1" stop-color="#2563EB" />
+		</linearGradient>
+		<linearGradient id={`${uid}-edge`} x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#235DDB" />
+			<stop offset="1" stop-color="#1D4DB7" />
+		</linearGradient>
+		<radialGradient id={`${uid}-medal`} cx="0.35" cy="0.32" r="0.95">
+			<stop offset="0" stop-color="#FFFFFF" />
+			<stop offset="0.55" stop-color="#FFFFFF" />
+			<stop offset="1" stop-color="#F2F4F8" />
+		</radialGradient>
+	</defs>
+	<rect x="2" y="2" width="60" height="60" rx="16" fill="#0B0B0C" />
+	<rect
+		x="2.6"
+		y="2.6"
+		width="58.8"
+		height="58.8"
+		rx="15.5"
 		fill="none"
-		stroke="#0D0D0F"
-		stroke-width="4.8"
-		stroke-linecap="round"
+		stroke="#FFFFFF"
+		stroke-opacity="0.08"
+		stroke-width="1.2"
 	/>
-	<circle cx="32" cy="36" r="6.4" fill="#0D0D0F" />
-	<path d="M24.5 46.5 H39.5" stroke="#0D0D0F" stroke-width="2.8" stroke-linecap="round" />
+	<g transform="rotate(-4.3 32 32)">
+		<path
+			d="M27.55 14.35 Q32.00 11.94 36.45 14.35 L45.13 19.04 Q49.58 21.45 49.58 26.51 L49.58 33.35 Q49.58 38.41 45.58 41.51 L36.00 48.96 Q32.00 52.06 28.00 48.96 L18.42 41.51 Q14.42 38.41 14.42 33.35 L14.42 26.51 Q14.42 21.45 18.87 19.04 Z"
+			fill={`url(#${uid}-body)`}
+			stroke={`url(#${uid}-edge)`}
+			stroke-width="1.5"
+			stroke-linejoin="round"
+		/>
+		<circle
+			cx="32"
+			cy="31.6"
+			r="9.0"
+			fill={`url(#${uid}-medal)`}
+			stroke="#9AA8BC"
+			stroke-opacity="0.85"
+			stroke-width="0.5"
+		/>
+		<text
+			x="32"
+			y="36.5"
+			text-anchor="middle"
+			font-family="'Google Sans Flex', Inter, Arial, sans-serif"
+			font-weight="900"
+			font-size="10.8"
+			fill="#17358A">H</text
+		>
+	</g>
 </svg>
