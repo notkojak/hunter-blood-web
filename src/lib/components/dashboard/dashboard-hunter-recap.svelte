@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Crown } from '@lucide/svelte';
 	import { ArrowRight, ShieldCheck, Sparkles, Star, Store, Trophy } from '@lucide/svelte';
 	import { useQuery } from 'convex-svelte';
 	import { api } from '../../../convex/_generated/api.js';
@@ -191,7 +192,10 @@
 								class="qg-rarity-card flex min-w-0 flex-col items-center rounded-2xl border px-2 py-3"
 								style={`--qg-accent:${membre.rang === 1 ? '#F5C84B' : membre.rang === 2 ? '#9CA9B8' : '#B87333'};`}
 							>
-								{#if membre.rang === 1}<span class="mb-0.5 text-[18px] leading-none">👑</span
+								{#if membre.rang === 1}<Crown
+										class="mb-0.5 size-4 text-amber-500"
+										strokeWidth={2}
+									/>
 									>{:else}<span class="mb-0.5 h-[18px]"></span>{/if}
 								<QgRankBadge
 									label={initiales(membre.name)}

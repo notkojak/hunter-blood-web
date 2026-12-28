@@ -2,6 +2,7 @@
 	import { ArrowRight, Check, Sparkles } from '@lucide/svelte';
 	import type { ProgressionStep } from '$lib/data/progression';
 	import TrameBadge from './TrameBadge.svelte';
+	import { iconForEmoji } from '$lib/ui-icons';
 
 	type Props = {
 		steps: readonly ProgressionStep[];
@@ -95,7 +96,12 @@
 						canEdit ? 'cursor-pointer hover:scale-105' : 'cursor-default'
 					].join(' ')}
 				>
-					<TrameBadge size={42} color="#2563EB" emoji={step.emoji} muted={!active && !next} />
+					<TrameBadge
+						size={42}
+						color="#2563EB"
+						icon={iconForEmoji(step.emoji)}
+						muted={!active && !next}
+					/>
 				</button>
 				<button
 					type="button"

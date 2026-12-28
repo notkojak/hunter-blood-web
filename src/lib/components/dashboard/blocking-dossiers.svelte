@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FileX } from '@lucide/svelte';
+	import { FileX, TriangleAlert } from '@lucide/svelte';
 	import { useQuery } from 'convex-svelte';
 	import { api } from '../../../convex/_generated/api.js';
 	import { authState } from '$lib/auth-state.svelte';
@@ -35,11 +35,13 @@
 </script>
 
 {#if (ventesErreur.data?.length ?? 0) > 0}
-	<Card class="gap-0 rounded-[22px] border border-line/80 bg-card py-0 shadow-sm shadow-black/[0.025]">
+	<Card
+		class="gap-0 rounded-[22px] border border-line/80 bg-card py-0 shadow-sm shadow-black/[0.025]"
+	>
 		<CardHeader class="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-0">
 			<div class="min-w-0">
 				<CardTitle class="flex items-center gap-2.5 text-[15px] font-semibold text-destructive">
-					<span class="text-[15px] leading-none" aria-hidden="true">⚠️</span>
+					<TriangleAlert class="size-4 text-destructive" strokeWidth={1.9} />
 					Dossiers bloquants
 				</CardTitle>
 				<p class="mt-1 pl-6 text-[11.5px] font-medium text-muted-foreground">

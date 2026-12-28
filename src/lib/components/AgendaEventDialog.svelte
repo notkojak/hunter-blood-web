@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { CalendarDays, LoaderCircle, X } from '@lucide/svelte';
+	import {
+		CalendarDays,
+		FolderKanban,
+		GraduationCap,
+		LoaderCircle,
+		Presentation,
+		Search,
+		X
+	} from '@lucide/svelte';
 	import { CalendarDate, type DateValue } from '@internationalized/date';
 	import { env } from '$env/dynamic/public';
 	import { useMutation } from 'convex-svelte';
@@ -37,10 +45,10 @@
 	// Couleurs reprises de la palette partagée de l'agenda (src/lib/agenda-style.ts) :
 	// un type d'événement a le même aspect ici et dans les calendriers.
 	const TYPES = [
-		{ value: 'réunion', label: 'Réunion', emoji: '👨‍🏫' },
-		{ value: 'formation', label: 'Formation', emoji: '🎓' },
-		{ value: 'prospection', label: 'Prospection', emoji: '🔎' },
-		{ value: 'gestion', label: 'Gestion dossier', emoji: '📁' }
+		{ value: 'réunion', label: 'Réunion', icon: Presentation },
+		{ value: 'formation', label: 'Formation', icon: GraduationCap },
+		{ value: 'prospection', label: 'Prospection', icon: Search },
+		{ value: 'gestion', label: 'Gestion dossier', icon: FolderKanban }
 	] as const;
 
 	type EventType = (typeof TYPES)[number]['value'];
@@ -325,6 +333,7 @@
 				<Label>Type d'événement</Label>
 				<div class="grid grid-cols-2 gap-1.5">
 					{#each TYPES.filter((t) => canSeeGestion || t.value !== 'gestion') as t}
+						{@const Icone = t.icon}
 						<button
 							type="button"
 							onclick={() => selectType(t.value)}
@@ -335,7 +344,7 @@
 									: 'bg-card2 text-muted-foreground hover:bg-glass-3 hover:text-foreground'
 							].join(' ')}
 						>
-							<span class="text-[13px] leading-none">{t.emoji}</span>
+							<Icone class="size-3.5 shrink-0" strokeWidth={1.9} />
 							{t.label}
 						</button>
 					{/each}

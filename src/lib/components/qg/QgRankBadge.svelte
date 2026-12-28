@@ -16,13 +16,15 @@
 		| 'indigo'
 		| 'purple'
 		| 'platinum';
+	import type { Component } from 'svelte';
 	let {
 		label = '1',
 		tone = 'blue',
 		size = 64,
 		photo = null,
 		color = null,
-		disabled = false
+		disabled = false,
+		icon
 	}: {
 		label?: string;
 		tone?: Tone;
@@ -30,6 +32,7 @@
 		photo?: string | null;
 		color?: string | null;
 		disabled?: boolean;
+		icon?: Component;
 	} = $props();
 
 	const uid = `qg-pin-${++seq}`;
@@ -123,6 +126,7 @@
 	});
 	const ink = $derived(disabled ? '#6B7280' : hslInk(base));
 	const emoji = $derived(/\p{Extended_Pictographic}/u.test(label));
+	const Icone = $derived(icon);
 
 	// Même écusson hexagonal arrondi que le peintre Flutter mobile.
 	const path = $derived.by(() => {
@@ -234,6 +238,10 @@
 				preserveAspectRatio="xMidYMid slice"
 				clip-path={`url(#photo-${uid})`}
 			/>
+		{:else if Icone}
+			<g transform="translate(38.5 37.5)">
+				<Icone size={23} strokeWidth={2.2} color={ink} />
+			</g>
 		{:else}
 			<text
 				x="50"

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PageGlyph from '$lib/components/brand/PageGlyph.svelte';
 	import { env } from '$env/dynamic/public';
-	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, DoorOpen, Store, Map as MapIcon } from '@lucide/svelte';
 	import { useQuery } from 'convex-svelte';
 	import { api } from '../../convex/_generated/api.js';
 	import type { Id } from '../../convex/_generated/dataModel.js';
@@ -610,7 +610,7 @@
 				<section>
 					<header class="mb-2 flex items-baseline justify-between gap-3">
 						<p class="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-							🚪 Bilan TAP
+							<DoorOpen class="size-4 text-brand" strokeWidth={1.8} /> Bilan TAP
 						</p>
 						<span class="text-[11.5px] font-medium text-muted-foreground">
 							{tapTotal} résultat{tapTotal > 1 ? 's' : ''}
@@ -641,7 +641,7 @@
 				<section class="mt-4 border-t border-line pt-4">
 					<header class="mb-2 flex items-baseline justify-between gap-3">
 						<p class="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-							🏪 Bilan GMS
+							<Store class="size-4 text-brand" strokeWidth={1.8} /> Bilan GMS
 						</p>
 						<span class="text-[11.5px] font-medium text-muted-foreground">
 							{gmsTotal} résultat{gmsTotal > 1 ? 's' : ''}
@@ -672,7 +672,7 @@
 				<section class="mt-4 border-t border-line pt-4">
 					<header class="mb-2 flex items-baseline justify-between gap-3">
 						<p class="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-							🗺️ Carte de prospection d’équipe
+							<MapIcon class="size-4 text-brand" strokeWidth={1.8} /> Carte de prospection d’équipe
 						</p>
 						<span class="text-[11.5px] font-medium text-muted-foreground">
 							{teamZoneFeatures.length} secteur{teamZoneFeatures.length > 1 ? 's' : ''} partagé{teamZoneFeatures.length >

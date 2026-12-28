@@ -141,8 +141,8 @@ export function statutClass(statut: string | null | undefined): string {
 
 // Mode de paiement et dossier de financement (colonne « Paiement »).
 export function paiementLabel(paiement: string | null | undefined): string {
-	if (paiement === 'financement') return '💳 Financement';
-	if (paiement === 'comptant') return '💶 Comptant';
+	if (paiement === 'financement') return 'Financement';
+	if (paiement === 'comptant') return 'Comptant';
 	return 'Paiement —';
 }
 

@@ -4,6 +4,7 @@
 	import { api } from '../../convex/_generated/api.js';
 	import { authState } from '$lib/auth-state.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 	import {
 		Dialog,
 		DialogContent,
@@ -220,7 +221,10 @@
 										</span>
 										<span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
 											<span class="hidden sm:inline">
-												{item.motif === 'confortation' ? CONFORTATION_EMOJI : RDV_EMOJI}
+												<UiIcon
+													emoji={item.motif === 'confortation' ? CONFORTATION_EMOJI : RDV_EMOJI}
+													size={12}
+												/>
 											</span>
 											{rdvBlockTitle(item.name, item.motif)}
 										</span>
@@ -234,7 +238,9 @@
 											{item.time}
 										</span>
 										<span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-											<span class="hidden sm:inline">{EVENT_EMOJI[item.type] ?? ''}</span>
+											<span class="hidden sm:inline"
+												><UiIcon emoji={EVENT_EMOJI[item.type] ?? ''} size={12} /></span
+											>
 											{item.titre}
 										</span>
 									</div>
@@ -255,7 +261,7 @@
 									>
 										<span class="hidden font-mono text-[10px] opacity-70 sm:block">08:30</span>
 										<span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-											📋 Réunion
+											<UiIcon emoji="📋" size={12} /> Réunion
 										</span>
 									</div>
 								{/if}

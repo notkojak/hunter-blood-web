@@ -14,6 +14,7 @@
 		Plus,
 		RotateCcw,
 		Search,
+		Store,
 		Trash2,
 		TriangleAlert,
 		X
@@ -1104,7 +1105,7 @@
 	function makeGmsElement(g: { externalId: string; label: string }): HTMLElement {
 		const el = document.createElement('div');
 		el.className = 'gms-pin';
-		el.textContent = '🏪';
+		el.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#7c4a03" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>`;
 		el.title = g.label;
 		el.addEventListener('click', (ev) => {
 			ev.stopPropagation();
@@ -1530,7 +1531,7 @@
 		ctx.fillStyle = shade;
 		ctx.fillRect(cx - s, center.y + s * 0.05, s * 2, s * 0.45);
 		ctx.restore();
-		// Médaillon blanc en relief + emoji GMS.
+		// Médaillon blanc en relief + icône Lucide Store.
 		const mx = cx;
 		const my = center.y - s * 0.01;
 		const mr = s * 0.205;
@@ -1541,10 +1542,21 @@
 		ctx.lineWidth = s * 0.011;
 		ctx.strokeStyle = 'rgba(154,168,188,0.85)';
 		ctx.stroke();
-		ctx.font = `${(s * 0.28).toFixed(1)}px ${GMS_EMOJI_FONT}`;
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'middle';
-		ctx.fillText(el.textContent ?? '🏪', mx, my + s * 0.01);
+		const iconScale = (s * 0.28) / 24;
+		ctx.save();
+		ctx.translate(mx - 12 * iconScale, my - 12 * iconScale);
+		ctx.scale(iconScale, iconScale);
+		ctx.strokeStyle = '#7c4a03';
+		ctx.lineWidth = 2.1;
+		ctx.lineCap = 'round';
+		ctx.lineJoin = 'round';
+		for (const d of [
+			'M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5',
+			'M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244',
+			'M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05'
+		])
+			ctx.stroke(new Path2D(d));
+		ctx.restore();
 		ctx.restore();
 	}
 
@@ -1850,7 +1862,7 @@
 						Nouvelle campagne
 					</Button>
 					<Button variant="outline" size="sm" class="h-9 gap-1.5 px-3.5" onclick={startPlacingGms}>
-						<span class="text-[13px] leading-none">🏪</span>
+						<Store class="size-3.5" strokeWidth={1.9} />
 						GMS
 					</Button>
 				{/if}
@@ -2022,7 +2034,7 @@
 							<div
 								class="rounded-xl bg-amber-500/10 p-2.5 text-[11.5px] leading-relaxed text-amber-700 dark:text-amber-300"
 							>
-								Clique sur la carte à l'emplacement de la GMS pour poser le pin 🏪.
+								Clique sur la carte à l'emplacement de la GMS pour poser le pin GMS.
 							</div>
 						{/if}
 
@@ -2071,7 +2083,10 @@
 											<span
 												class="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-foreground"
 											>
-												<span class="shrink-0 text-[12px]">🏪</span>
+												<Store
+													class="size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+													strokeWidth={1.9}
+												/>
 												<span class="truncate">{g.label}</span>
 											</span>
 											{#if $editing}
@@ -2255,7 +2270,10 @@
 											<span
 												class="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-foreground"
 											>
-												<span class="shrink-0 text-[13px]">🏪</span>
+												<Store
+													class="size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+													strokeWidth={1.9}
+												/>
 												<span class="truncate">{g.label}</span>
 											</span>
 											{#if $editing}

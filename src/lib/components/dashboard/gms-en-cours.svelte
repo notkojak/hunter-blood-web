@@ -5,7 +5,7 @@
 	import { authState } from '$lib/auth-state.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import QgRankBadge from '$lib/components/qg/QgRankBadge.svelte';
-	import { Lock, Sunrise, Sunset, Users, X } from '@lucide/svelte';
+	import { Lock, Store, Sunrise, Sunset, Users, X } from '@lucide/svelte';
 	import { canAccessAdministration } from '$lib/data/roles';
 
 	type GmsRole = 'ouverture' | 'fermeture';
@@ -375,7 +375,7 @@
 		style="--qg-accent:#F5B942;"
 	>
 		<div class="flex flex-wrap items-center gap-2.5">
-			<QgRankBadge label="🏪" color="#F5B942" size={34} />
+			<QgRankBadge icon={Store} color="#F5B942" size={34} />
 			<span
 				class="text-[10px] font-extrabold tracking-[0.08em] text-amber-700 uppercase dark:text-amber-300"
 				>GMS en cours</span

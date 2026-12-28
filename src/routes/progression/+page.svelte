@@ -8,6 +8,7 @@
 	import ProgressionTree from '$lib/components/ProgressionTree.svelte';
 	import TrameBadge from '$lib/components/TrameBadge.svelte';
 	import { TREES, type TreeKey } from '$lib/data/progression';
+	import { iconForEmoji } from '$lib/ui-icons';
 
 	const profile = useQuery(api.users.getProfile, () => (authState.isAuthenticated ? {} : 'skip'));
 	// Les managers (administrateur, directeur de zone, directeur d'agence)
@@ -244,7 +245,7 @@
 						<TrameBadge
 							size={38}
 							color={complete ? '#15803D' : '#2563EB'}
-							emoji={t.emoji}
+							icon={iconForEmoji(t.emoji)}
 							muted={!active && !complete}
 						/>
 						<span class="min-w-0 flex-1">
@@ -309,7 +310,7 @@
 				<TrameBadge
 					size={46}
 					color={completeTree ? '#15803D' : '#2563EB'}
-					emoji={currentTree.emoji}
+					icon={iconForEmoji(currentTree.emoji)}
 				/>
 				<div class="min-w-0 flex-1">
 					<div class="flex flex-wrap items-center gap-2">
@@ -442,7 +443,12 @@
 									canEdit ? 'trame-step-editable' : 'cursor-default'
 								].join(' ')}
 							>
-								<TrameBadge size={38} color="#2563EB" emoji={step.emoji} muted={!active && !next} />
+								<TrameBadge
+									size={38}
+									color="#2563EB"
+									icon={iconForEmoji(step.emoji)}
+									muted={!active && !next}
+								/>
 								<span class="min-w-0 flex-1">
 									<span
 										class={[

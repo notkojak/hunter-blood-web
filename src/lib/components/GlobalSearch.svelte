@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { useQuery } from 'convex-svelte';
 	import { CornerDownLeft, Search, X } from '@lucide/svelte';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 	import { api } from '../../convex/_generated/api.js';
 	import { authState } from '$lib/auth-state.svelte';
 	import { FAMILLES, grillesVendables, produitsDeFamille } from '$lib/data/book';
@@ -275,8 +276,8 @@
 						].join(' ')}
 					>
 						<span
-							class="grid size-7 shrink-0 place-items-center rounded-xl bg-card2 text-[13px]"
-							aria-hidden="true">{resultat.emoji}</span
+							class="grid size-7 shrink-0 place-items-center rounded-xl bg-card2 text-muted-foreground"
+							aria-hidden="true"><UiIcon emoji={resultat.emoji} size={15} /></span
 						>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-[12.5px] font-semibold text-foreground">

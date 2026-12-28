@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { X } from '@lucide/svelte';
 	import { portal } from '$lib/actions/portal';
 	import { printPage } from '$lib/actions/print-page';
 	import { foyerLabel, stripQualificationBlock, type QualifAnswers } from '$lib/data/qualification';
@@ -121,7 +122,7 @@
 <div class="contact-print-sheet" use:portal use:printPage={'landscape'} aria-hidden="true">
 	{#snippet cbox(active: boolean)}
 		<span class="cbox"
-			>{#if active}<span class="cross">✕</span>{/if}</span
+			>{#if active}<span class="cross"><X class="size-3" strokeWidth={2.2} /></span>{/if}</span
 		>
 	{/snippet}
 	<div class="print-page">

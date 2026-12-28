@@ -8,14 +8,12 @@
 		color = '#2563EB',
 		label = '',
 		icon,
-		emoji = '',
 		muted = false
 	}: {
 		size?: number;
 		color?: string;
 		label?: string;
 		icon?: Component;
-		emoji?: string;
 		muted?: boolean;
 	} = $props();
 
@@ -82,13 +80,6 @@
 			style={`color:${ink};font-size:${size * 0.23}px;`}
 		>
 			{label}
-		</span>
-	{:else if emoji}
-		<span
-			class="absolute inset-0 grid place-items-center leading-none"
-			style={`font-size:${size * 0.3}px;`}
-		>
-			{emoji}
 		</span>
 	{:else if Icone}
 		<span class="absolute inset-0 grid place-items-center" style={`color:${ink};`}>

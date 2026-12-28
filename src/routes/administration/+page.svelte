@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import {
 		Building2,
+		UserPlus,
 		Check,
 		ClipboardCheck,
 		Gift,
@@ -743,7 +744,7 @@
 					<CardHeader class="px-5 pt-5 pb-0">
 						<div class="min-w-0">
 							<CardTitle class="flex items-center gap-2.5 text-[14px] font-semibold">
-								<span class="text-[15px] leading-none" aria-hidden="true">🏢</span>
+								<Building2 class="size-4 text-brand" strokeWidth={1.8} />
 								Créer une agence
 							</CardTitle>
 							<p class="mt-1 pl-6 text-[11.5px] font-medium text-muted-foreground">
@@ -828,7 +829,7 @@
 				<CardHeader class="px-5 pt-5 pb-0">
 					<div class="min-w-0">
 						<CardTitle class="flex items-center gap-2.5 text-[14px] font-semibold">
-							<span class="text-[15px] leading-none" aria-hidden="true">👤</span>
+							<UserPlus class="size-4 text-brand" strokeWidth={1.8} />
 							Créer un employé
 						</CardTitle>
 						<p class="mt-1 pl-6 text-[11.5px] font-medium text-muted-foreground">
@@ -962,7 +963,7 @@
 				<CardHeader class="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-0">
 					<div class="min-w-0">
 						<CardTitle class="flex items-center gap-2.5 text-[14px] font-semibold">
-							<span class="text-[15px] leading-none" aria-hidden="true">👥</span>
+							<Users class="size-4 text-brand" strokeWidth={1.8} />
 							Employés
 						</CardTitle>
 						<p class="mt-1 pl-6 text-[11.5px] font-medium text-muted-foreground">
@@ -1665,7 +1666,7 @@
 				<CardHeader class="px-5 pt-5 pb-0">
 					<div class="min-w-0">
 						<CardTitle class="flex items-center gap-2.5 text-[14px] font-semibold">
-							<span class="text-[15px] leading-none" aria-hidden="true">🧰</span>
+							<Wrench class="size-4 text-brand" strokeWidth={1.8} />
 							Maintenance des données
 						</CardTitle>
 						<p class="mt-1 pl-6 text-[11.5px] font-medium text-muted-foreground">

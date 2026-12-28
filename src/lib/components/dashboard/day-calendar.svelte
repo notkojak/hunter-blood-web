@@ -6,6 +6,7 @@
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card/index.js';
 	import { formatPhone } from '$lib/data/phone';
 	import { authState } from '$lib/auth-state.svelte';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 	import {
 		EVENT_EMOJI,
 		EVENT_STYLE,
@@ -228,13 +229,21 @@
 											{item.time}
 										</span>
 										<div class="min-w-0 flex-1 leading-tight">
-											<p class="truncate text-[12.5px] font-semibold text-foreground">
-												{meta.emoji}
-												{item.titre || meta.label}
+											<p
+												class="flex items-center gap-1.5 truncate text-[12.5px] font-semibold text-foreground"
+											>
+												<UiIcon emoji={meta.emoji} size={13} />
+												<span class="truncate">{item.titre || meta.label}</span>
 											</p>
 											{#if item.secteur || item.membres}
-												<p class="truncate text-[11px] text-muted-foreground">
-													{item.secteur ? `📍 ${item.secteur}` : `👥 ${item.membres}`}
+												<p
+													class="flex items-center gap-1 truncate text-[11px] text-muted-foreground"
+												>
+													{#if item.secteur}
+														<UiIcon emoji="📍" size={11} /> {item.secteur}
+													{:else}
+														<UiIcon emoji="👥" size={11} /> {item.membres}
+													{/if}
 												</p>
 											{/if}
 										</div>

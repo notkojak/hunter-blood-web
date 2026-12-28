@@ -35,6 +35,7 @@
 	import { FOCUS_CHAMP } from '$lib/chiffrage-style';
 	import { chargerDevis, prochainNumeroLigne, sauverDevis } from '$lib/devis-local';
 	import type { Deblocage } from '$lib/data/deblocage';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 
 	// ---------------------------------------------------------------- Articles
 	// Un article du book est soit un forfait du catalogue (prix affiché), soit
@@ -385,7 +386,7 @@
 								onclick={() => ouvrir(r.article, r.famille)}
 								class="flex w-full items-center gap-3 rounded-full px-3 py-2 text-left transition-colors hover:bg-glass-3"
 							>
-								<span class="text-base">{FAMILLE_BY_ID.get(r.famille)?.emoji}</span>
+								<UiIcon emoji={FAMILLE_BY_ID.get(r.famille)?.emoji ?? ''} size={17} />
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-[12.5px] font-medium text-foreground"
 										>{r.libelle}</span
@@ -429,7 +430,7 @@
 								disabled={n === 0}
 								class="group flex items-start gap-3 rounded-2xl bg-card2 p-3 text-left transition-all hover:-translate-y-0.5 hover:bg-glass-3 disabled:opacity-40"
 							>
-								<span class="text-xl leading-none">{f.emoji}</span>
+								<UiIcon emoji={f.emoji} size={20} />
 								<span class="min-w-0 flex-1">
 									<span class="block text-[13px] leading-snug font-semibold text-foreground"
 										>{f.nom}</span
@@ -461,7 +462,7 @@
 					<span
 						class="flex items-center gap-1.5 rounded-full bg-glass-2 px-3 py-1.5 text-[11.5px] font-semibold text-foreground"
 					>
-						{famille.emoji}
+						<UiIcon emoji={famille.emoji} size={14} />
 						{famille.nom}
 					</span>
 				</div>

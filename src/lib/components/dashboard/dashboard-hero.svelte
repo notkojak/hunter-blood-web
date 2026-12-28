@@ -5,6 +5,8 @@
 	import { authState } from '$lib/auth-state.svelte';
 	import { chargerMeteo, type MeteoJour } from '$lib/data/meteo';
 	import DayCalendar from '$lib/components/dashboard/day-calendar.svelte';
+	import UiIcon from '$lib/components/UiIcon.svelte';
+	import { Hand } from '@lucide/svelte';
 
 	let { date }: { date?: string } = $props();
 
@@ -87,7 +89,7 @@
 				class="mt-1 truncate font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-foreground sm:text-[25px]"
 			>
 				Bonjour{prenom ? ` ${prenom}` : ''}
-				<span class="ml-0.5 inline-block" aria-hidden="true">👋</span>
+				<Hand class="ml-1 inline size-5 align-[-2px] text-amber-500" strokeWidth={1.9} />
 			</h1>
 			<p class="mt-1.5 text-[12px] text-ink-soft">
 				Il est <span class="font-semibold text-foreground">{heureLabel}</span>
@@ -103,7 +105,7 @@
 					<span
 						class="inline-flex items-center gap-1.5 rounded-full bg-glass-2 px-2 py-1 text-[10.5px] font-semibold text-foreground"
 					>
-						<span class="text-[12px] leading-none" style={policeEmoji}>{meteo.matin.emoji}</span>
+						<span class="leading-none"><UiIcon emoji={meteo.matin.emoji} size={14} /></span>
 						<span class="tabular-nums">{meteo.min}° – {meteo.max}°</span>
 					</span>
 				{/if}
@@ -122,7 +124,7 @@
 							title={`${h.label} · ${h.temperature}°`}
 						>
 							<span class="text-[10px] font-medium">{h.label}</span>
-							<span class="text-[15px] leading-none" style={policeEmoji}>{h.emoji}</span>
+							<span class="leading-none"><UiIcon emoji={h.emoji} size={17} /></span>
 							<span class="text-[11.5px] font-semibold">{h.temperature}°</span>
 						</div>
 					{/each}

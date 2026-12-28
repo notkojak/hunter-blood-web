@@ -5,6 +5,7 @@
 	import { BLEU_MARQUE, OMBRE_BLEUE } from '$lib/chiffrage-style';
 	import { LIGHT_STYLE_URL, STYLE_URL, encreLibellesLieux } from '$lib/zones/colors.js';
 	import 'mapbox-gl/dist/mapbox-gl.css';
+	import { Map as MapIcon } from '@lucide/svelte';
 	import type { Map as MapboxMap, Marker } from 'mapbox-gl';
 	import {
 		bornesZone,
@@ -61,7 +62,7 @@
 	const centreZone = $derived(centreDesChantiers(chantiers) ?? foyer);
 
 	const ICONE_MAISON =
-		'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M10 21v-6h4v6"/></svg>';
+		'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 
 	/** Marqueur d'un chantier programmé : la nature du chantier, jamais un nom. */
 	function elementChantier(c: ChantierProgramme, i: number) {
@@ -80,7 +81,7 @@
 		// Anneau creux : fond clair, cercle bleu, glyphe bleu. C'est la maison du
 		// client, pleine, qui doit rester le repère le plus fort.
 		pin.style.cssText = `display:grid;place-items:center;width:30px;height:30px;border-radius:9999px;background:#ffffff;border:2.5px solid ${CHANTIER_COULEUR};box-shadow:0 8px 20px ${OMBRE_BLEUE};`;
-		pin.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="${BLEU_MARQUE}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>`;
+		pin.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="${BLEU_MARQUE}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
 
 		const cap = document.createElement('span');
 		cap.textContent = `${date.jour} ${date.mois}`;
@@ -353,7 +354,7 @@
 	<div
 		class="flex h-52 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-card2 px-6 text-center"
 	>
-		<span class="text-2xl">🗺️</span>
+		<MapIcon class="size-6 text-muted-foreground" strokeWidth={1.7} />
 		<p class="text-[12px] leading-snug text-ink-soft">
 			La carte du quartier ne peut pas s’afficher ici{indisponible
 				? '.'

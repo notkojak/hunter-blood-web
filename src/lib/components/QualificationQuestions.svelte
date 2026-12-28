@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, Sparkles } from '@lucide/svelte';
+	import { ChevronDown, Sparkles, ThumbsUp, ThumbsDown } from '@lucide/svelte';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import {
 		achatOptions,
@@ -84,14 +84,14 @@
 			onclick={() => set(value === 'oui' ? '' : 'oui')}
 			class={toggleClass(value === 'oui')}
 		>
-			👍 Oui
+			<ThumbsUp class="inline size-3.5" strokeWidth={1.9} /> Oui
 		</button>
 		<button
 			type="button"
 			onclick={() => set(value === 'non' ? '' : 'non')}
 			class={toggleClass(value === 'non')}
 		>
-			👎 Non
+			<ThumbsDown class="inline size-3.5" strokeWidth={1.9} /> Non
 		</button>
 	</div>
 {/snippet}

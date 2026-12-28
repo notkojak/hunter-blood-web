@@ -10,13 +10,22 @@
 	import QgOrganigramme from '$lib/components/qg/QgOrganigramme.svelte';
 	import { qgRankColor, qgRankLabel, qgRankLight, qgRewardColor, qgRuleStyle } from '$lib/qg-style';
 	import {
+		Banknote,
+		CalendarDays,
+		Car,
 		Check,
 		Clock,
+		Coffee,
+		Crown,
+		DoorOpen,
 		GraduationCap,
 		Gift,
+		Hourglass,
 		Lock,
+		PartyPopper,
 		ShieldCheck,
 		Sparkles,
+		Sprout,
 		Star,
 		Trophy,
 		Users,
@@ -171,32 +180,41 @@
 		{
 			key: 'prospection',
 			label: 'Prospection',
-			emoji: '🚪',
+			icon: DoorOpen,
 			tone: 'blue' as const,
 			detail: 'Portes explorées, questions, catalogue'
 		},
 		{
 			key: 'rendezVous',
 			label: 'Rendez-vous',
-			emoji: '📅',
+			icon: CalendarDays,
 			tone: 'violet' as const,
 			detail: 'Contacts, déballe catalogue, RDV obtenus'
 		},
 		{
 			key: 'vente',
 			label: 'Vente',
-			emoji: '💰',
+			icon: Banknote,
 			tone: 'gold' as const,
 			detail: 'Ventes signées'
 		},
 		{
 			key: 'progression',
 			label: 'Progression',
-			emoji: '🌱',
+			icon: Sprout,
 			tone: 'teal' as const,
 			detail: 'Étapes validées par le manager'
 		}
 	];
+	function rewardIcon(category: string) {
+		if (category === 'Temps') return Hourglass;
+		if (category === 'Mobilité') return Car;
+		if (category === 'Bons d’achat' || category === "Bons d'achat") return Gift;
+		return GraduationCap;
+	}
+	function collectifRewardIcon(category: string) {
+		return category === 'Convivialité' ? Coffee : PartyPopper;
+	}
 	function initiales(nom: string): string {
 		return nom
 			.trim()
@@ -694,8 +712,10 @@
 											moi ? 'ring-2 ring-brand/25' : ''
 										].join(' ')}
 									>
-										{#if membre.rang === 1}<span class="mb-1 text-[18px] leading-none">👑</span
-											>{:else}<span class="mb-1 h-[18px]"></span>{/if}
+										{#if membre.rang === 1}<Crown
+												class="mb-1 size-4 text-amber-500"
+												strokeWidth={2}
+											/>{:else}<span class="mb-1 h-[18px]"></span>{/if}
 										<QgRankBadge
 											label={initiales(membre.name)}
 											tone={toneRang(membre.rang)}
@@ -789,7 +809,7 @@
 							class="flex flex-col rounded-2xl border border-line/70 bg-card p-4 shadow-sm shadow-black/[0.02]"
 						>
 							<div class="flex items-center gap-2.5">
-								<QgRankBadge label={cat.emoji} tone={cat.tone} size={40} />
+								<QgRankBadge icon={cat.icon} tone={cat.tone} size={40} />
 								<div class="min-w-0">
 									<p class="text-[13px] font-extrabold text-foreground">{cat.label}</p>
 									<p class="mt-0.5 text-[10px] leading-snug text-muted-foreground">{cat.detail}</p>
@@ -872,17 +892,7 @@
 								style={`--qg-accent:${accent};`}
 							>
 								<div class="flex items-start justify-between gap-2">
-									<QgRankBadge
-										label={reward.category === 'Temps'
-											? '⏳'
-											: reward.category === 'Mobilité'
-												? '🚗'
-												: reward.category === 'Bons d’achat'
-													? '🎁'
-													: '🎓'}
-										color={accent}
-										size={46}
-									/>
+									<QgRankBadge icon={rewardIcon(reward.category)} color={accent} size={46} />
 									<span
 										class="rounded-full border px-2 py-0.5 text-[9.5px] font-bold tracking-wide uppercase"
 										style={`background:${accent}12;border-color:${accent}30;color:${accent};`}
@@ -1011,11 +1021,7 @@
 						style={`--qg-accent:${accent};`}
 					>
 						<div class="flex items-start justify-between gap-2">
-							<QgRankBadge
-								label={reward.category === 'Convivialité' ? '☕' : '🎉'}
-								color={accent}
-								size={46}
-							/>
+							<QgRankBadge icon={collectifRewardIcon(reward.category)} color={accent} size={46} />
 							<span
 								class="rounded-full border px-2 py-0.5 text-[9.5px] font-bold tracking-wide uppercase"
 								style={`background:${accent}12;border-color:${accent}30;color:${accent};`}

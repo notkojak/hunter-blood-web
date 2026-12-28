@@ -118,6 +118,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Calendar } from '$lib/components/ui/calendar/index.js';
 	import Avatar from './Avatar.svelte';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 	import {
 		Dialog,
 		DialogContent,
@@ -1677,12 +1678,12 @@
 			</SelectTrigger>
 			<SelectContent>
 				{#if contact.followUp?.status === 'vendu'}
-					<SelectItem value="vendu" disabled>✅ Vendu</SelectItem>
+					<SelectItem value="vendu" disabled>Vendu</SelectItem>
 				{/if}
-				<SelectItem value={NONE}>📅 Programmé</SelectItem>
-				<SelectItem value="déballé">📦 Déballé</SelectItem>
-				<SelectItem value="à reprogrammer">🔁 À reprogrammer</SelectItem>
-				<SelectItem value="annulé">❌ Annulé</SelectItem>
+				<SelectItem value={NONE}>Programmé</SelectItem>
+				<SelectItem value="déballé">Déballé</SelectItem>
+				<SelectItem value="à reprogrammer">À reprogrammer</SelectItem>
+				<SelectItem value="annulé">Annulé</SelectItem>
 			</SelectContent>
 		</Select>
 	{/if}
@@ -2173,7 +2174,7 @@
 												<span
 													class="inline-flex items-center rounded-full border border-line/60 bg-card px-2.5 py-1 text-[11px] font-medium text-foreground"
 												>
-													<span class="mr-1.5">{item.emoji}</span>{item.text}
+													<UiIcon emoji={item.emoji} size={13} class="mr-1.5 shrink-0" />{item.text}
 												</span>
 											{/each}
 										</div>
@@ -2243,7 +2244,7 @@
 																	class={[
 																		'relative z-10 grid size-7 shrink-0 place-items-center rounded-lg text-[11px] ring-2 ring-card2',
 																		entry.tone
-																	].join(' ')}>{entry.icon}</span
+																	].join(' ')}><UiIcon emoji={entry.icon} size={14} /></span
 																>
 																<div
 																	class="min-w-0 flex-1 rounded-xl border border-line/60 bg-card px-3 py-2"
@@ -2610,7 +2611,7 @@
 																				venteStatutClass(vente.statut)
 																			].join(' ')}
 																		>
-																			{venteEmoji(vente.statut)}
+																			<UiIcon emoji={venteEmoji(vente.statut)} size={14} />
 																			{venteStatutLabel(vente.statut)}
 																		</span>
 																	</SelectTrigger>
@@ -3451,7 +3452,7 @@
 												: 'text-muted-foreground hover:bg-brand/10 hover:text-foreground'
 										].join(' ')}
 									>
-										📅 Rendez-vous
+										<UiIcon emoji="📅" size={14} /> Rendez-vous
 									</button>
 									<button
 										type="button"
@@ -3463,7 +3464,7 @@
 												: 'text-muted-foreground hover:bg-brand/10 hover:text-foreground'
 										].join(' ')}
 									>
-										🔔 Rappel
+										<UiIcon emoji="🔔" size={14} /> Rappel
 									</button>
 								</div>
 								<Calendar

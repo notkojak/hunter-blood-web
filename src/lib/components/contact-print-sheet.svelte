@@ -2,6 +2,7 @@
 	import { portal } from '$lib/actions/portal';
 	import { printPage } from '$lib/actions/print-page';
 	import { foyerLabel, stripQualificationBlock, type QualifAnswers } from '$lib/data/qualification';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 
 	type PrintContact = {
 		name: string;
@@ -171,7 +172,7 @@
 					<div class="cp-identity-text">
 						<p class="cp-civ">
 							{civilites.length > 0 ? civilites.join(' / ') : 'Contact'}
-							{#if a?.age}<span class="cp-age">· 🎂 {a.age}</span>{/if}
+							{#if a?.age}<span class="cp-age">· {a.age}</span>{/if}
 						</p>
 						<h1 class="cp-name">
 							{p.first}
@@ -179,12 +180,12 @@
 						</h1>
 					</div>
 					{#if c.isClient}
-						<span class="cp-badge">★ Client</span>
+						<span class="cp-badge">Client</span>
 					{/if}
 				</section>
 
 				<section class="cp-project">
-					<p class="cp-project-label">🎯 Projet</p>
+					<p class="cp-project-label">Projet</p>
 					<p class="cp-project-value">{c.projet?.trim() || 'Non renseigné'}</p>
 				</section>
 
@@ -192,7 +193,7 @@
 					<!-- Ordre terrain : le rendez-vous d'abord, le téléphone à côté,
 					     puis l'adresse, la réalisation et le foyer. -->
 					<section class="cp-card">
-						<p class="cp-card-label">{suivi.isRappel ? '📅 Rappel prévu' : '📅 Rendez-vous'}</p>
+						<p class="cp-card-label">{suivi.isRappel ? 'Rappel prévu' : 'Rendez-vous'}</p>
 						{#if suivi.date}
 							<p class="cp-card-value">
 								{suivi.date}{suivi.time ? ` · ${suivi.time}` : ''}
@@ -206,31 +207,31 @@
 					</section>
 
 					<section class="cp-card">
-						<p class="cp-card-label">📞 Téléphone</p>
+						<p class="cp-card-label">Téléphone</p>
 						<p class="cp-card-value" class:cp-empty={!c.phone}>{c.phone || 'Non renseigné'}</p>
 					</section>
 
 					<section class="cp-card cp-card-wide">
-						<p class="cp-card-label">📍 Adresse</p>
+						<p class="cp-card-label">Adresse</p>
 						<p class="cp-card-value" class:cp-empty={!adresse}>
 							{adresse || 'Non renseignée'}
 						</p>
 					</section>
 
 					<section class="cp-card">
-						<p class="cp-card-label">🗓️ Réalisation</p>
+						<p class="cp-card-label">Réalisation</p>
 						<p class="cp-card-value" class:cp-empty={!a?.pourQuand}>
 							{a?.pourQuand || 'Non renseigné'}
 						</p>
 					</section>
 
 					<section class="cp-card">
-						<p class="cp-card-label">👥 Foyer</p>
+						<p class="cp-card-label">Foyer</p>
 						{#if foyer}
 							<p class="cp-card-value">{foyer}</p>
 							{#if a?.plait}
 								<p class="cp-card-sub">
-									{a.plait === 'oui' ? '😊 Se plaisent chez eux' : "😕 N'aiment pas leur logement"}
+									{a.plait === 'oui' ? 'Se plaisent chez eux' : "N'aiment pas leur logement"}
 								</p>
 							{/if}
 						{:else}
@@ -240,7 +241,7 @@
 
 					<!-- Chauffage : mis en avant (système + coût) -->
 					<section class="cp-card cp-card-wide cp-heat">
-						<p class="cp-card-label">🔥 Chauffage actuel</p>
+						<p class="cp-card-label">Chauffage actuel</p>
 						{#if a?.chauffage}
 							<div class="cp-heat-line">
 								<span class="cp-heat-system">{a.chauffage}</span>
@@ -255,7 +256,7 @@
 
 					<!-- Réponses à cocher sur le terrain (non stockées en base) -->
 					<section class="cp-card cp-card-wide cp-presentation">
-						<p class="cp-card-label">🗣️ Présentation</p>
+						<p class="cp-card-label">Présentation</p>
 						<div class="cp-check-row">
 							<span class="cp-check-label">Couple présent</span>
 							<span class="cp-check"><span class="cp-box"></span> Oui</span>
@@ -271,11 +272,13 @@
 
 				<!-- Qualification : remplit tout le bas de la colonne -->
 				<section class="cp-qualif-section">
-					<p class="cp-section-title">🧠 Qualification</p>
+					<p class="cp-section-title">Qualification</p>
 					<div class="cp-qualif">
 						{#each lignes as ligne (ligne.label)}
 							<div class="cp-qualif-row">
-								<span class="cp-emoji" aria-hidden="true">{ligne.emoji}</span>
+								<span class="cp-emoji" aria-hidden="true"
+									><UiIcon emoji={ligne.emoji} size={11} /></span
+								>
 								<span class="cp-qualif-label">{ligne.label}</span>
 								<span class="cp-qualif-value" class:cp-empty-value={ligne.value === '—'}>
 									{ligne.value}
@@ -288,7 +291,7 @@
 
 			<!-- Colonne de droite : informations libres, sur toute la hauteur -->
 			<aside class="cp-right">
-				<p class="cp-side-title">📝 Informations sur le contact</p>
+				<p class="cp-side-title">Informations sur le contact</p>
 				<div class="cp-note-box">
 					<p class="cp-note-text">{note || '—'}</p>
 				</div>

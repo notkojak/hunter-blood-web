@@ -2,6 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import {
 		CalendarDays,
+		Check,
 		ChevronRight,
 		LockOpen,
 		MapPin,
@@ -30,6 +31,7 @@
 	} from '$lib/data/regroupement';
 	import { BBOX_TERRITOIRE, dansLeTerritoire } from '$lib/data/territoire';
 	import AddressInput from '$lib/components/AddressInput.svelte';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import CarteRegroupement from './CarteRegroupement.svelte';
 	import { CTA_MUET, SUCCES_PLEIN, TEXTE_ALERTE, TEXTE_SUCCES } from '$lib/chiffrage-style';
@@ -374,7 +376,9 @@
 			></div>
 
 			<div class="relative flex items-start gap-3.5">
-				<span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground">
+				<span
+					class="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand text-primary-foreground"
+				>
 					<MapPin class="size-5" strokeWidth={2.1} />
 				</span>
 				<div class="min-w-0 flex-1">
@@ -422,7 +426,7 @@
 								? 'bg-primary-foreground/25'
 								: ''}"
 						>
-							{fait ? '✓' : e.n}
+							{#if fait}<Check class="size-3" strokeWidth={3} />{:else}{e.n}{/if}
 						</span>
 						{e.nom}
 					</span>
@@ -470,7 +474,7 @@
 										? 'bg-brand/15'
 										: 'bg-card'}"
 								>
-									{p.emoji}
+									<UiIcon emoji={p.emoji} size={20} />
 								</button>
 							{:else}
 								<span
@@ -478,7 +482,7 @@
 										? 'bg-brand/15'
 										: 'bg-card'}"
 								>
-									{p.emoji}
+									<UiIcon emoji={p.emoji} size={20} />
 								</span>
 							{/if}
 							<span class="min-w-0 flex-1">
@@ -490,16 +494,7 @@
 									? 'scale-100 bg-brand text-primary-foreground'
 									: 'bg-glass-3 text-transparent'}"
 							>
-								<svg
-									viewBox="0 0 24 24"
-									width="13"
-									height="13"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="3.4"
-									stroke-linecap="round"
-									stroke-linejoin="round"><path d="m5 13 4 4L19 7" /></svg
-								>
+								<Check class="size-3.5" strokeWidth={3} />
 							</span>
 						</div>
 					{/each}
@@ -601,16 +596,7 @@
 						>
 							<p class="flex items-center gap-2 text-[12.5px] font-bold text-ink">
 								<span class="grid size-5 place-items-center rounded-full {SUCCES_PLEIN}">
-									<svg
-										viewBox="0 0 24 24"
-										width="12"
-										height="12"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="3.4"
-										stroke-linecap="round"
-										stroke-linejoin="round"><path d="m5 13 4 4L19 7" /></svg
-									>
+									<Check class="size-3" strokeWidth={3} />
 								</span>
 								Votre maison est placée
 							</p>

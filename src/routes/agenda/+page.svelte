@@ -10,8 +10,10 @@
 		Plus,
 		Ruler,
 		Trash2,
-		Wrench
+		Wrench,
+		X
 	} from '@lucide/svelte';
+	import UiIcon from '$lib/components/UiIcon.svelte';
 	import { useMutation, useQuery } from 'convex-svelte';
 	import { api } from '../../convex/_generated/api.js';
 	import type { Id } from '../../convex/_generated/dataModel.js';
@@ -93,9 +95,7 @@
 		(evenements.data ?? []).filter((e) => canSeeGestion || e.type !== 'gestion')
 	);
 	const canCreateEvents = $derived(
-		['administrateur', 'directeur de zone', "directeur d'agence"].includes(
-			profile.data?.role ?? ''
-		)
+		['administrateur', 'directeur de zone', "directeur d'agence"].includes(profile.data?.role ?? '')
 	);
 
 	type EventRow = {
@@ -1296,11 +1296,16 @@
 															{item.time || '—'}
 														</span>
 														<span class="min-w-0 flex-1">
-															<span class="block truncate font-semibold">
-																{rdv.followUp?.motif === 'confortation'
-																	? CONFORTATION_EMOJI
-																	: RDV_EMOJI}
-																{rdvBlockTitle(rdv.name, rdv.followUp?.motif)}
+															<span class="flex items-center gap-1.5 truncate font-semibold">
+																<UiIcon
+																	emoji={rdv.followUp?.motif === 'confortation'
+																		? CONFORTATION_EMOJI
+																		: RDV_EMOJI}
+																	size={13}
+																/>
+																<span class="truncate"
+																	>{rdvBlockTitle(rdv.name, rdv.followUp?.motif)}</span
+																>
 															</span>
 															{#if sousTitre}
 																<span class="block truncate text-[10.5px] font-normal opacity-80">
@@ -1327,9 +1332,9 @@
 															{item.time}
 														</span>
 														<span class="min-w-0 flex-1">
-															<span class="block truncate font-semibold">
-																{EVENT_EMOJI[ev.type] ?? ''}
-																{ev.titre}
+															<span class="flex items-center gap-1.5 truncate font-semibold">
+																<UiIcon emoji={EVENT_EMOJI[ev.type] ?? ''} size={13} />
+																<span class="truncate">{ev.titre}</span>
 															</span>
 															{#if sousTitre}
 																<span class="block truncate text-[10.5px] font-normal opacity-80">
@@ -1355,8 +1360,11 @@
 															{item.time || '—'}
 														</span>
 														<span class="min-w-0 flex-1">
-															<span class="block truncate font-semibold">
-																{pose.kind === 'metrage' ? '📏 Métrage' : '🔧 Pose'} · {pose.contactName}
+															<span class="flex items-center gap-1.5 truncate font-semibold">
+																<UiIcon emoji={pose.kind === 'metrage' ? '📏' : '🔧'} size={13} />
+																<span class="truncate"
+																	>{pose.kind === 'metrage' ? 'Métrage' : 'Pose'} · {pose.contactName}</span
+																>
 															</span>
 															{#if pose.note}
 																<span class="block truncate text-[10.5px] font-normal opacity-80">
@@ -1383,9 +1391,10 @@
 															{item.time}
 														</span>
 														<span class="min-w-0 flex-1">
-															<span class="block truncate font-semibold"
-																>{estFormation ? '🎓 Formation' : '📋 Réunion'}</span
-															>
+															<span class="flex items-center gap-1.5 truncate font-semibold">
+																<UiIcon emoji={estFormation ? '🎓' : '📋'} size={13} />
+																{estFormation ? 'Formation' : 'Réunion'}
+															</span>
 															<span class="block truncate text-[10.5px] font-normal opacity-80">
 																{soustitreFixe}
 															</span>
@@ -1508,7 +1517,7 @@
 												{#if rdv.followUp?.status === 'vendu'}
 													<Check class="size-3 shrink-0" strokeWidth={2.5} />
 												{:else if rdv.followUp?.status === 'annulé'}
-													<span class="shrink-0 text-[10px] leading-none font-semibold">✕</span>
+													<X class="size-3 shrink-0" strokeWidth={2.2} />
 												{/if}
 											</button>
 										{:else if item.kind === 'evenement' && item.evenement}
@@ -1543,7 +1552,9 @@
 												title={eventTitle(ev)}
 											>
 												<span class="flex w-full min-w-0 items-center gap-1.5">
-													<span class="hidden sm:inline">{EVENT_EMOJI[ev.type] ?? ''}</span>
+													<span class="hidden sm:inline"
+														><UiIcon emoji={EVENT_EMOJI[ev.type] ?? ''} size={12} /></span
+													>
 													<span
 														class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap max-md:overflow-visible max-md:text-[9.5px] max-md:whitespace-normal"
 													>
@@ -1616,10 +1627,13 @@
 												<span class="hidden font-mono text-[10px] opacity-70 sm:block">
 													{item.pose.time ?? ''}
 												</span>
-												<span class="min-w-0 flex-1 truncate"
-													>{item.pose.kind === 'metrage' ? '📏 Métrage' : '🔧 Pose'} · {item.pose
-														.contactName}</span
-												>
+												<span class="flex min-w-0 flex-1 items-center gap-1.5 truncate">
+													<UiIcon emoji={item.pose.kind === 'metrage' ? '📏' : '🔧'} size={12} />
+													<span class="truncate"
+														>{item.pose.kind === 'metrage' ? 'Métrage' : 'Pose'} · {item.pose
+															.contactName}</span
+													>
+												</span>
 											</button>
 										{:else if item.kind === 'reunion'}
 											{@const estFormation = item.formation === true}
@@ -1635,8 +1649,10 @@
 											>
 												<span class="hidden font-mono text-[10px] opacity-70 sm:block">08:30</span>
 												<span
-													class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap max-md:overflow-visible max-md:text-[9.5px] max-md:whitespace-normal"
-													>{estFormation ? '🎓 Formation' : '📋 Réunion'}</span
+													class="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-ellipsis whitespace-nowrap max-md:overflow-visible max-md:text-[9.5px] max-md:whitespace-normal"
+													><UiIcon emoji={estFormation ? '🎓' : '📋'} size={12} />
+													<span class="truncate">{estFormation ? 'Formation' : 'Réunion'}</span
+													></span
 												>
 											</div>
 										{/if}
@@ -1678,8 +1694,8 @@
 		<DialogContent class="max-w-md rounded-2xl border-0 bg-card">
 			<DialogHeader>
 				<DialogTitle class="flex items-center gap-2 text-[15px] font-semibold">
-					<span class="grid size-8 shrink-0 place-items-center rounded-xl bg-card2 text-[15px]">
-						{EVENT_EMOJI[previewEvent.type] ?? ''}
+					<span class="grid size-8 shrink-0 place-items-center rounded-xl bg-card2 text-foreground">
+						<UiIcon emoji={EVENT_EMOJI[previewEvent.type] ?? ''} size={16} />
 					</span>
 					{previewEvent.titre}
 				</DialogTitle>
@@ -1695,11 +1711,13 @@
 				</span>
 
 				<div class="space-y-1.5">
-					<p class="font-medium text-muted-foreground capitalize">
-						📅 {fmtDate(previewEvent.date)}
+					<p class="flex items-center gap-2 font-medium text-muted-foreground capitalize">
+						<UiIcon emoji="📅" size={14} />
+						{fmtDate(previewEvent.date)}
 					</p>
-					<p class="font-medium text-muted-foreground">
-						🕘 {previewEvent.start} – {previewEvent.end}
+					<p class="flex items-center gap-2 font-medium text-muted-foreground">
+						<UiIcon emoji="🕐" size={14} />
+						{previewEvent.start} – {previewEvent.end}
 					</p>
 				</div>
 
