@@ -7,7 +7,7 @@
 #
 # Pré-requis (une fois) :  npm run vercel:login
 # Usage :
-#   npm run vercel:deploy                 # utilise le nom de projet par défaut (harmonytours)
+#   npm run vercel:deploy                 # utilise le nom de projet par défaut (hunter)
 #   VERCEL_PROJECT=mon-projet npm run vercel:deploy
 #   VERCEL_SCOPE=mon-org npm run vercel:deploy    # si plusieurs équipes sur le compte
 set -euo pipefail
@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 export npm_config_engine_strict=false
 
 VERCEL="npx --yes vercel"
-PROJECT="${VERCEL_PROJECT:-harmonytours}"
+PROJECT="${VERCEL_PROJECT:-hunter}"
 SCOPE="${VERCEL_SCOPE:-}"
 
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
